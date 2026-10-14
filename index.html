@@ -3229,6 +3229,46 @@ function setRankGeoFilter(bairro){
 }
 function setRankSearch(key,val){ window.RANK_SEARCH[key]=val.toLowerCase().trim(); key==='prod'?renderRankProd():renderRank(); }
 
+// Coordenadas dos bairros (centro do bairro segundo o Google Maps, conferido em 14/10/2026).
+// Chave normalizada: minúsculas, sem acento, sem espaço/apóstrofo/hífen.
+function chaveBairro_(s){
+  return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z]/g,'');
+}
+const COORD_BAIRROS_POA = (function(){
+  const t = {
+    "Auxiliadora":[-30.0218359,-51.1909197], "Azenha":[-30.0510207,-51.2129149],
+    "Bela Vista":[-30.0357365,-51.1916907], "Boa Vista":[-30.022099,-51.173631],
+    "Bom Fim":[-30.0312128,-51.2142085], "Bom Jesus":[-30.0455313,-51.1579574],
+    "Centro":[-30.0308043,-51.2278242], "Centro Histórico":[-30.0308043,-51.2278242],
+    "Chácara das Pedras":[-30.0341892,-51.164701], "Cidade Baixa":[-30.0401669,-51.2228614],
+    "Coronel Aparício Borges":[-30.0745694,-51.1785308], "Cristo Redentor":[-30.0104041,-51.1565162],
+    "Farroupilha":[-30.0343223,-51.2177318], "Floresta":[-30.0173971,-51.2084617],
+    "Glória":[-30.0788359,-51.19823], "Higienópolis":[-30.0153346,-51.1867205],
+    "Independência":[-30.0293254,-51.2138864], "Jardim Botânico":[-30.0534827,-51.1885296],
+    "Jardim Carvalho":[-30.053546,-51.1467833], "Jardim do Salso":[-30.0541764,-51.1621676],
+    "Jardim Europa":[-30.0227058,-51.1568701], "Jardim Itu":[-30.0174247,-51.1361754],
+    "Jardim Itu-Sabará":[-30.0174247,-51.1361754], "Jardim Lindóia":[-30.0045832,-51.1513888],
+    "Medianeira":[-30.0660045,-51.2104482], "Menino Deus":[-30.0544399,-51.2224275],
+    "Moinhos de Vento":[-30.0245649,-51.2008119], "Mont Serrat":[-30.026753,-51.1884791],
+    "Morro Santana":[-30.0393126,-51.124144], "Navegantes":[-30.0000799,-51.1986589],
+    "Nonoai":[-30.0896648,-51.2185605], "Partenon":[-30.0599778,-51.1921088],
+    "Passo D'Areia":[-30.0117238,-51.1697419], "Passo da Areia":[-30.0117238,-51.1697419],
+    "Petrópolis":[-30.0401714,-51.1838209], "Praia de Belas":[-30.0428104,-51.2314161],
+    "Protásio Alves":[-30.0393126,-51.124144], "Rio Branco":[-30.0334849,-51.2057113],
+    "Santa Cecília":[-30.0419679,-51.2041107], "Santa Maria Goretti":[-30.0059111,-51.175259],
+    "Santana":[-30.0466008,-51.2052178], "São Geraldo":[-30.0103536,-51.2026146],
+    "São João":[-30.0051418,-51.1903241], "São Sebastião":[-30.0040338,-51.145749],
+    "Sarandi":[-29.9878166,-51.1294422], "Teresópolis":[-30.0778929,-51.2080896],
+    "Três Figueiras":[-30.0346736,-51.1700732], "Tristeza":[-30.1099521,-51.2542557],
+    "Vila Imbuhy":[-29.9533519,-51.0997532],   // fica em Cachoeirinha
+    "Vila Ipiranga":[-30.0216344,-51.1516364], "Vila Jardim":[-30.0341317,-51.151278],
+    "Vila Nova":[-30.1176023,-51.20681]
+  };
+  const o = {};
+  Object.keys(t).forEach(k=>{ o[chaveBairro_(k)] = t[k]; });
+  return o;
+})();
+
 // Mapa de calor: Top Bairros (Porto Alegre)
 window._bairroMap = null;
 function openBairroMap(){
@@ -3246,7 +3286,9 @@ function renderBairroMap(){
   const maxR=Math.max(...rows.map(g=>g.r));
   const el=document.getElementById('bairro-map');
   if(!window._bairroMap){
-    window._bairroMap=L.map(el,{scrollWheelZoom:true}).setView([-30.035,-51.205],12);
+    // Centraliza na clínica (a maior parte dos tutores mora em volta dela)
+    const centro = (D.clinica && D.clinica.lat) ? [D.clinica.lat, D.clinica.lon] : [-30.035,-51.205];
+    window._bairroMap=L.map(el,{scrollWheelZoom:true}).setView(centro,13);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
       maxZoom:18, attribution:'© OpenStreetMap'
     }).addTo(window._bairroMap);
@@ -3285,7 +3327,7 @@ function renderBairroMap(){
       }),
       zIndexOffset: 1000
     }).addTo(window._bairroLayer);
-    cl.bindTooltip('<b>CatsIndoor</b><br>'+D.clinica.endereco+'<br><span style="opacity:.7">Localização aproximada</span>',
+    cl.bindTooltip('<b>CatsIndoor</b><br>'+D.clinica.endereco,
       {direction:'top', sticky:true});
   }
   setTimeout(()=>window._bairroMap.invalidateSize(), 60);
@@ -4635,7 +4677,15 @@ function remapDados_(resp){
   // Coordenada de bairro não muda de mês para mês, e as linhas de meses novos
   // podem vir sem lat/lon (o arquivo de importação não traz essas colunas).
   // Por isso varremos TODAS as linhas, não só as do mês filtrado.
-  (dados.bairros.linhas||[]).forEach(l=>{ if(l.Latitude!=null && l.Longitude!=null && !out.bairroCoords[l.Bairro]) out.bairroCoords[l.Bairro]=[l.Latitude,l.Longitude]; });
+  // A tabela de referência (Google Maps) tem prioridade: as coordenadas da
+  // planilha eram aproximadas e algumas estavam no bairro errado.
+  // A da planilha só entra para bairro que não está na tabela.
+  (dados.bairros.linhas||[]).forEach(l=>{
+    if(!l.Bairro || out.bairroCoords[l.Bairro]) return;
+    const ref = COORD_BAIRROS_POA[chaveBairro_(l.Bairro)];
+    if(ref) out.bairroCoords[l.Bairro]=ref;
+    else if(l.Latitude!=null && l.Longitude!=null) out.bairroCoords[l.Bairro]=[l.Latitude,l.Longitude];
+  });
 
   // ---- Top produtos ----
   out.topProd = soMes(dados.topProdutos.linhas).map(l=>({rank:l['#'], g:l.Grupo, tipo:l.Tipo, n:l['Produto/Serviço'],
@@ -4698,8 +4748,8 @@ function remapDados_(resp){
     mes:l.Mês, data:l.Data, nome:l.Tutor, bairro:l.Bairro, nota:l.Nota, cls:l.Classificação, coment:l.Comentário}));
 
   // Endereço da clínica, para dar referência geográfica no mapa de calor.
-  // Coordenada aproximada (não foi geocodificada oficialmente).
-  out.clinica = { endereco: "R. Dom Pedro II, 1211 · Auxiliadora", lat: -30.0215, lon: -51.1935 };
+  // Coordenada do Google Maps para "Catsindoor, R. Dom Pedro II, 1211 - Auxiliadora" (conferida em 14/10/2026).
+  out.clinica = { endereco: "R. Dom Pedro II, 1211 · Auxiliadora", lat: -30.0176649, lon: -51.1867326 };
 
   out.geradoEm = resp.geradoEm;
   return out;
