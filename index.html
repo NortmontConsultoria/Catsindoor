@@ -117,7 +117,10 @@ const BarValuePlugin={id:'barValue',afterDatasetsDraw(chart,args,opts){
         ctx.save();
         ctx.fillStyle=opts.color||'#fff';ctx.font='700 '+(opts.fontSize||11)+'px sans-serif';
         ctx.textAlign='center';ctx.textBaseline='middle';
-        ctx.fillText(opts.fmt?opts.fmt(val,ds.label,i):String(val),el.x,cy);
+        let tx=opts.fmt?opts.fmt(val,ds.label,i):String(val); const lw=(el.width||40)*1.05;
+        if(ctx.measureText(tx).width>lw) tx=tx.replace(/^R\$ /,'').replace(/^−R\$ /,'−');
+        if(ctx.measureText(tx).width>lw*1.1){ ctx.restore(); return; }
+        ctx.fillText(tx,el.x,cy);
         ctx.restore();
       });
     });
@@ -150,11 +153,18 @@ const BarValuePlugin={id:'barValue',afterDatasetsDraw(chart,args,opts){
         (byIndex[i]=byIndex[i]||[]).push({el,val,dsLabel:ds.label,idx:i});
       });
     });
+    const nLab=(chart.data.labels||[]).length||1, catW=(chart.chartArea?chart.chartArea.width:600)/nLab;
+    const visDs=chart.data.datasets.filter((d,di)=>!chart.getDatasetMeta(di).hidden && (d.type||chart.config.type)==='bar');
+    let soDs=null;
+    if(visDs.length>1 && catW<110){ soDs=visDs.find(d=>String(d.label||'').indexOf('2026')>=0) || visDs[visDs.length-1]; }
+    const encurta=(t,lim)=>{ if(ctx.measureText(t).width<=lim) return t; const c=t.replace(/^R\$ /,'').replace(/^−R\$ /,'−'); return ctx.measureText(c).width<=lim*1.15?c:null; };
     Object.keys(byIndex).forEach(i=>{
+      if(soDs) byIndex[i]=byIndex[i].filter(p=>p.dsLabel===soDs.label);
       const pts=byIndex[i].sort((a,b)=>b.val-a.val); // maior valor primeiro
       const placed=[];
       pts.forEach(p=>{
-        const txt=opts.fmt?opts.fmt(p.val,p.dsLabel,p.idx):String(p.val);
+        const txt0=opts.fmt?opts.fmt(p.val,p.dsLabel,p.idx):String(p.val);
+        const txt=encurta(txt0, catW*(soDs||visDs.length<2?0.98:0.48)); if(txt==null) return;
         const w=ctx.measureText(txt).width;
         if(p.val<0){ctx.save();ctx.fillStyle=opts.color||'#0a1a33';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(txt,p.el.x,p.el.y+3);ctx.restore();return;}
         let y=p.el.y-3;
@@ -181,7 +191,7 @@ document.addEventListener('DOMContentLoaded',()=>Chart.register(DoughnutPctPlugi
 document.addEventListener('DOMContentLoaded', function(){
   if(typeof Chart !== 'undefined'){
     Chart.defaults.font.size = 12;
-    Chart.defaults.font.family = "'Montserrat', sans-serif";
+    Chart.defaults.font.family = "'Montserrat', sans-serif"; Chart.defaults.layout.padding = {top:18, right:6};
     Chart.defaults.plugins.legend.labels.font = {size:12, family:"'Montserrat',sans-serif"};
     Chart.defaults.plugins.tooltip.backgroundColor = '#0a1a33';
     Chart.defaults.plugins.tooltip.titleColor = '#d5e5d8';
@@ -287,7 +297,7 @@ body{font-family:'Montserrat',sans-serif;background:var(--mint-bg);color:var(--i
 
 /* ── COMP LAYOUT (chart + sidebar) ──────────────────────────── */
 .comp-wrap{display:flex;gap:10px;align-items:flex-start}
-.comp-chart{flex:1;min-width:0;position:relative;height:180px}
+.comp-chart{flex:1;min-width:0;position:relative;height:300px}
 .comp-side{display:none;flex-direction:column;gap:6px;min-width:110px;max-width:128px}
 .comp-side.on{display:flex}
 /* toggles histórico faturamento */
@@ -833,7 +843,7 @@ body.theme-dark .cmc-delta.eq,body.theme-green .cmc-delta.eq{color:var(--sage)}
 .mp-cell.active{background:var(--mint);color:var(--navy);border-color:var(--mint)}
 .modal-view-btn{font-family:'Montserrat',sans-serif;font-size:10.5px;font-weight:700;letter-spacing:.3px;border:1px solid rgba(213,229,216,.25);border-radius:50px;padding:6px 15px;cursor:pointer;background:transparent;color:var(--sage);transition:.15s}
 .modal-view-btn.active{background:var(--mint);color:var(--navy);border-color:var(--mint)}
-.modal-chart-box{position:relative;height:230px;margin-bottom:16px}
+.modal-chart-box{position:relative;height:310px;margin-bottom:16px}
 .modal-kpis{display:flex;gap:10px;flex-wrap:wrap}
 .modal-kpis .kpi{background:rgba(213,229,216,.06)!important;border-color:rgba(213,229,216,.16)!important;flex:1 1 150px;min-height:auto;padding:14px 16px}
 .modal-kpis .kl{color:var(--sage)!important}
@@ -859,6 +869,252 @@ body.theme-dark .vf-bloco-sub,body.theme-green .vf-bloco-sub{color:rgba(213,229,
 
 /* Topo no celular: margens menores para caber os dois logos e a data */
 @media(max-width:600px){.hero{padding:10px 16px}.hero-nortmont-logo{width:70px;height:19px}.hero-cats-logo{height:30px}.hero-logo-wrap{gap:10px}.hero-meta{font-size:9.5px;letter-spacing:.4px}}
+
+/* ════════════════════════════════════════════════════════════════
+   PELE "SALVIA" EM VERDE CATS (v2 · nov/26)
+   Fundo menta claro, cartões brancos com filete de cor no topo,
+   títulos grandes com sublinhado, gráficos 2025 cinza × 2026 verde.
+   ════════════════════════════════════════════════════════════════ */
+:root{
+  --cats:#1F7A5C;        /* verde Cats: destaque (no lugar do vermelho da Salvia) */
+  --cats-dk:#0F4245;     /* verde petróleo da marca */
+  --cats-lt:#A8D5C2;     /* 2026 sem destaque */
+  --cats-bg:#E1ECE6;     /* fundo das páginas */
+  --c25:#C9D0D3;         /* 2025 / comparativo */
+  --stone:#8b9590;
+  --card-sh:0 0 0 1px rgba(10,26,51,.06),0 2px 4px rgba(10,26,51,.06),0 12px 28px rgba(10,26,51,.09);
+}
+body.theme-light{background:var(--cats-bg);color:var(--ink);font-size:14px}
+body.theme-light #bg-deco{display:none}
+
+/* topo */
+.hero{padding:12px 32px 4px}
+.tab-btn.active{background:var(--mint);color:var(--navy);border-color:var(--mint);box-shadow:inset 0 -2px 0 var(--cats)}
+.stab.active{background:var(--mint);color:var(--navy);border-color:var(--mint);box-shadow:inset 0 -2px 0 var(--cats)}
+#sticky-top{box-shadow:0 1px 0 rgba(224,238,231,.08),0 6px 20px rgba(10,26,51,.18)}
+.chip.active,.rbtn.active,.mcell.active{background:#fff;color:var(--navy);border:2px solid var(--cats-lt);box-shadow:0 0 0 1px var(--cats)}
+
+/* seção */
+body.theme-light .sec{max-width:1240px;margin:0 auto;padding:44px 40px 56px}
+body.theme-light .sec[data-pill]::before{color:var(--navy);border:1.5px solid var(--navy);opacity:1;font-size:10.5px;letter-spacing:2.2px;padding:7px 16px;margin-bottom:22px}
+body.theme-light .sec-title{font-size:clamp(38px,5vw,64px);font-weight:800;letter-spacing:-1.8px;line-height:1.02;color:var(--navy);margin-bottom:22px;max-width:900px}
+.sec-title .u{display:inline-block;text-decoration:underline;text-decoration-color:var(--cats);text-decoration-thickness:4px;text-underline-offset:9px;text-decoration-skip-ink:none}
+body.theme-light .sec-sub{font-size:17px;line-height:1.6;color:#2a3d4f;opacity:1;max-width:900px;margin-bottom:30px;padding-bottom:28px;border-bottom:1px solid rgba(10,26,51,.12)}
+body.theme-light .topic{font-size:13px;font-weight:800;letter-spacing:2.4px;color:var(--navy);border-bottom:none;padding-bottom:0;margin:42px 0 16px;opacity:1}
+body.theme-light .topic:first-child{margin-top:0}
+.re-lead{font-size:17px;line-height:1.65;color:#2a3d4f;max-width:940px}
+.re-lead strong{color:var(--navy)}
+
+/* indicadores */
+.krow{gap:18px;margin-bottom:18px}
+body.theme-light .kpi{background:#fff;border:none;border-top:3px solid var(--cats);border-radius:12px;padding:22px 24px 20px;flex:1 1 180px;max-width:none;min-height:132px;box-shadow:var(--card-sh)}
+body.theme-light .kpi:hover{background:#fff;transform:translateY(-1px);box-shadow:0 2px 4px rgba(10,26,51,.06),0 12px 30px rgba(10,26,51,.09)}
+body.theme-light .kl{font-size:10.5px;letter-spacing:2px;color:var(--stone);margin-bottom:12px}
+body.theme-light .kv{font-size:clamp(24px,2.3vw,31px);font-weight:800;letter-spacing:-.8px;color:var(--navy);line-height:1.1}
+body.theme-light .ks{font-size:12px;color:#5d6b66;margin-top:8px;line-height:1.45}
+body.theme-light .kdelta{font-size:12.5px;font-weight:700;margin-top:8px}
+body.theme-light .kdelta.up{color:#2f7d4f}
+body.theme-light .kdelta.dn{color:#b23a3a}
+body.theme-light .kpi.bad .kv{color:#b23a3a}
+body.theme-light .kpi.ok .kv{color:var(--navy)}
+.mud{background:#fff;border:none;border-top:3px solid var(--cats);border-radius:12px;padding:22px 24px;box-shadow:var(--card-sh)}
+.mud .ml{font-size:10.5px;letter-spacing:2px;color:var(--stone)}
+.mud .mv{font-size:30px;color:var(--navy);margin-top:8px}
+.mud .md{font-size:13px}
+.re-mudou{gap:18px}
+
+/* gráficos */
+.cgrid,.re-charts{gap:18px}
+body.theme-light .cc{background:#fff;border:none;border-radius:14px;box-shadow:var(--card-sh);padding:0 22px 20px;overflow:hidden}
+body.theme-light .cc .chart-header{margin:0 -22px 18px;padding:16px 22px 14px;background:#F5F8F7;border-bottom:1px solid rgba(10,26,51,.07)}
+body.theme-light .chart-title{font-size:11.5px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;color:var(--navy)}
+body.theme-light .comp-toggle{border-radius:50px;border:1px solid rgba(10,26,51,.18);background:#fff;color:var(--navy)}
+body.theme-light .comp-toggle.on{background:var(--navy);border-color:var(--navy);color:#fff}
+body.theme-light .cmc{background:#F5F8F7;border:1px solid rgba(10,26,51,.08)}
+body.theme-light .cleg{border-top-color:rgba(10,26,51,.08)}
+
+/* tabelas */
+body.theme-light .tw{background:#fff;border:none;border-radius:14px;box-shadow:var(--card-sh)}
+body.theme-light .tw thead th{background:#fff;color:var(--stone);font-size:10.5px;font-weight:800;letter-spacing:1.4px;border-bottom:2px solid var(--navy)}
+body.theme-light .tw tbody td{border-bottom-color:rgba(10,26,51,.07)}
+body.theme-light .tw tbody tr:hover td{background:#F2F8F5!important}
+body.theme-light .tw tbody tr.hl td{background:rgba(31,122,92,.07)!important}
+
+/* textos e notas */
+body.theme-light .editorial{font-size:15px;color:#2a3d4f}
+body.theme-light .editorial .st{color:var(--navy)}
+body.theme-light .ic{background:#fff;border:none;border-left:4px solid var(--cats);border-radius:12px;box-shadow:var(--card-sh)}
+body.theme-light .ic.good{border-left-color:#2f7d4f}
+body.theme-light .ic.warn{border-left-color:#ba7517}
+body.theme-light .ic.risk{border-left-color:#b23a3a}
+body.theme-light .ic.info{border-left-color:var(--navy)}
+.note{background:#fff;border:none;border-left:4px solid #ba7517;box-shadow:var(--card-sh);color:#6b4310}
+.fonte{color:var(--stone)}
+
+/* rankings e barras */
+body.theme-light .rank-kpi-bar{background:#fff;border:none;box-shadow:var(--card-sh);border-radius:12px;padding:14px 20px}
+body.theme-light .rank-kpi-label{font-size:9.5px;letter-spacing:1.4px;color:var(--stone)}
+body.theme-light .rank-kpi-val{font-size:17px;font-weight:800;color:var(--navy)}
+body.theme-light .rank-chip{background:#fff;border:1px solid rgba(10,26,51,.15);color:var(--navy)}
+body.theme-light .rank-chip.active{background:var(--navy);border-color:var(--navy);color:#fff}
+body.theme-light .rank-search{background:#fff;border:1px solid rgba(10,26,51,.15);color:var(--ink)}
+body.theme-light .hbar-fill,body.theme-light .rbar-fill{background:var(--cats)}
+body.theme-light .hbar-trk,body.theme-light .rbar-bg{background:#E6ECEA}
+
+body.theme-light .tw td.r{white-space:nowrap}
+/* rodapé */
+body.theme-light .footer{background:var(--navy);color:var(--sage);border-top:none;margin-top:30px}
+
+/* ── Mapa de bairros (SVG, sem dependência externa) ── */
+.mapa-poa{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,1fr);gap:26px;align-items:start}
+.mapa-poa-svg{position:relative;background:#D3E2DB;border-radius:12px;padding:10px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(10,26,51,.08)}
+.mapa-poa-svg svg{overflow:hidden}
+.mapa-poa-svg svg{width:100%;height:auto;display:block}
+.mapa-poa-svg path.b{stroke:#9DB3AA;stroke-width:.9;vector-effect:non-scaling-stroke;cursor:pointer;transition:filter .15s}
+.mapa-poa-svg path.b:hover{filter:brightness(.9);stroke:var(--navy);stroke-width:1.6}
+.mapa-poa-svg path.b.sel{stroke:var(--navy);stroke-width:2.4}
+.mapa-poa-svg text.lb{font:800 11px Montserrat,sans-serif;fill:#fff;paint-order:stroke;stroke:rgba(10,26,51,.55);stroke-width:2.6px;pointer-events:none}
+.mapa-poa-svg text.lb.esc{fill:var(--navy);stroke:rgba(255,255,255,.85)}
+.mapa-poa-tip{position:absolute;pointer-events:none;background:var(--navy);color:#fff;font-size:12px;line-height:1.45;padding:9px 12px;border-radius:8px;box-shadow:0 6px 18px rgba(10,26,51,.25);opacity:0;transition:opacity .12s;white-space:nowrap;z-index:5}
+.mapa-poa-tip b{color:#A8D5C2}
+.mapa-poa-zoom{position:absolute;top:14px;right:14px;display:flex;gap:4px}
+.mapa-poa-zoom button{font:700 10.5px Montserrat,sans-serif;padding:5px 11px;border-radius:50px;border:1px solid rgba(10,26,51,.18);background:#fff;color:var(--navy);cursor:pointer}
+.mapa-poa-zoom button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.mapa-poa-leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:11px;color:#5d6b66;align-items:center}
+.mapa-poa-leg i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.mapa-poa-hint{font-size:11.5px;font-weight:700;color:var(--cats);margin-top:8px}
+.mapa-poa-lista h4{font-size:10.5px;font-weight:800;letter-spacing:1.8px;color:var(--stone);text-transform:uppercase;margin:4px 0 12px}
+.mpl-row{display:grid;grid-template-columns:22px minmax(0,1fr) 92px 44px;gap:10px;align-items:center;padding:7px 4px;border-radius:8px;cursor:pointer;font-size:12.5px}
+.mpl-row:hover,.mpl-row.sel{background:#F2F8F5}
+.mpl-row .n{font-weight:800;color:var(--stone);font-size:11px}
+.mpl-row .t{font-weight:700;color:var(--navy);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mpl-row .bar{height:7px;border-radius:4px;background:#E6ECEA;margin-top:5px;overflow:hidden}
+.mpl-row .bar i{display:block;height:100%;background:var(--cats);border-radius:4px}
+.mpl-row .v{text-align:right;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums}
+.mpl-row .p{text-align:right;color:var(--stone);font-variant-numeric:tabular-nums}
+.mapa-poa-resumo{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#F5F8F7;border-radius:10px;padding:12px 16px;margin-bottom:16px}
+.mapa-poa-resumo .big{font-size:22px;font-weight:800;color:var(--navy);letter-spacing:-.4px}
+.mapa-poa-resumo .lbl{font-size:10px;font-weight:800;letter-spacing:1.6px;color:var(--stone);text-transform:uppercase;width:100%}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:3px 10px;border-radius:50px;background:#E6ECEA;color:#41504a}
+.tag.ok{background:#DDEFE5;color:#1f6a45}.tag.dn{background:#F6DEDB;color:#9a2f2f}
+
+/* ── Cascata do resultado ── */
+.cascata-wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px}
+.cascata-tab table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.cascata-tab th{font-size:10px;font-weight:800;letter-spacing:1.3px;color:var(--stone);text-transform:uppercase;text-align:right;padding:8px 10px;border-bottom:2px solid var(--navy)}
+.cascata-tab th:first-child{text-align:left}
+.cascata-tab td{padding:9px 10px;border-bottom:1px solid rgba(10,26,51,.07);text-align:right;color:var(--ink)}
+.cascata-tab td:first-child{text-align:left}
+.cascata-tab tr.tot td{background:#EAF4EF;font-weight:800;color:var(--navy)}
+.cascata-tab td.neg{color:#b23a3a}
+
+@media (max-width:700px){
+  .hero{padding:10px 16px 4px}
+  .hero-row{flex-wrap:wrap;row-gap:6px}
+  .hero-meta{white-space:normal;font-size:9.5px}
+  .tab-nav,.subtab-nav{overflow-x:auto;scrollbar-width:none;padding-left:16px!important;padding-right:16px!important}
+  .filter-bar{padding:6px 16px!important}
+  .period-summary{display:none}
+  body.theme-light .tw{overflow-x:auto}
+  .mapa-poa-zoom{position:static;margin-bottom:6px}
+  .mpl-row{grid-template-columns:22px minmax(0,1fr) 84px 40px;font-size:12px}
+  .re-charts{grid-template-columns:1fr!important}
+  body.theme-light .cc.half{max-width:100%;flex:1 1 100%}
+}
+@media (max-width:900px){
+  .mapa-poa,.cascata-wrap{grid-template-columns:1fr}
+  body.theme-light .sec{padding:28px 16px 40px}
+  body.theme-light .sec-title{font-size:36px}
+  body.theme-light .kpi{flex:1 1 100%}
+}
+
+/* ── v3: DFC no padrão da Salvia ── */
+body.theme-light .tw:has(table.dre-cats){border-radius:12px;overflow:auto}
+table.dre-cats{font-variant-numeric:tabular-nums;font-size:12.5px}
+table.dre-cats th{background:var(--navy)!important;color:#fff!important;font-size:10px!important;letter-spacing:1.3px;padding:12px 14px!important}
+table.dre-cats th.col-acum{background:#163834!important;color:#fff!important}
+table.dre-cats td{padding:9px 14px!important;border-bottom:1px solid rgba(10,26,51,.06)!important;color:#22303f}
+table.dre-cats .month-end{border-right:1px solid rgba(10,26,51,.10)!important}
+table.dre-cats td.cat-td{font-size:12.5px;min-width:260px;max-width:260px;overflow:hidden;text-overflow:ellipsis;box-shadow:6px 0 10px -8px rgba(10,26,51,.25)}
+table.dre-cats .row-group td{background:#DCE6F0!important;color:var(--navy)!important;font-weight:800!important;font-size:12.5px!important}
+table.dre-cats .row-group td.cat-td{background:#DCE6F0!important}
+table.dre-cats .row-cat td{background:#EDF2F7!important;color:var(--navy)!important;font-weight:700!important;font-size:12.5px!important}
+table.dre-cats .row-cat td.cat-td{background:#EDF2F7!important;padding-left:26px!important}
+table.dre-cats .row-result td{background:#D7EEE2!important;color:#0F4245!important;font-weight:800!important;border-top:1px solid rgba(15,66,69,.25)!important}
+table.dre-cats .row-result td.cat-td{background:#D7EEE2!important}
+table.dre-cats .row-sub td,table.dre-cats .row-sub2 td{background:#fff!important;color:#4a5866!important;font-weight:400}
+table.dre-cats .row-sub td.cat-td{background:#fff!important;padding-left:34px!important;color:#4a5866!important}
+table.dre-cats .row-sub2 td.cat-td{background:#fff!important;padding-left:52px!important;color:#4a5866!important}
+table.dre-cats td.av-cell{color:#9aa5af!important;font-size:11.5px}
+table.dre-cats td.ah-pos{color:#2f7d4f!important;font-weight:700}
+table.dre-cats td.ah-neg{color:#b23a3a!important;font-weight:700}
+table.dre-cats td.ah-eq{color:#b8c0c8!important}
+table.dre-cats td.col-acum{background:#F3F8F5!important}
+table.dre-cats .row-group td.col-acum,table.dre-cats .row-cat td.col-acum{background:#D3DEE9!important}
+table.dre-cats .row-result td.col-acum{background:#C9E7D7!important}
+table.dre-cats tr.row-clickable td.cat-td::before{content:'▾';color:var(--stone);font-size:10px;margin-right:8px}
+table.dre-cats tr.dfc-drill:hover td:not(.cat-td){background:#F2F8F5!important}
+table.dre-cats td.neg{color:#b23a3a}
+
+/* ── v3: gráficos maiores e mais legíveis ── */
+body.theme-light .cc .chart-header{padding:18px 24px 16px}
+body.theme-light .chart-title{font-size:12px}
+
+/* ── v3: barras de dado dentro das tabelas ── */
+td.db{background-repeat:no-repeat!important;background-position:right center!important}
+
+/* ── v3: tabela visual das veterinárias ── */
+.vv{background:#fff;border-radius:14px;box-shadow:var(--card-sh);overflow:hidden}
+.vv-h,.vv-r{display:grid;grid-template-columns:minmax(220px,1.5fr) minmax(150px,1.1fr) minmax(170px,1.1fr) minmax(120px,.8fr) minmax(120px,.9fr) minmax(130px,.9fr);gap:18px;align-items:center;padding:14px 22px}
+.vv-h{background:#F5F8F7;border-bottom:2px solid var(--navy);font-size:10px;font-weight:800;letter-spacing:1.4px;color:var(--stone);text-transform:uppercase;padding-top:12px;padding-bottom:12px}
+.vv-r{border-bottom:1px solid rgba(10,26,51,.07)}
+.vv-r:last-child{border-bottom:none}
+.vv-r.tot{background:#EAF4EF}
+.vv-nm{display:flex;align-items:center;gap:12px;min-width:0}
+.vv-av{flex:0 0 40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#fff;background:var(--cats)}
+.vv-nm b{display:block;color:var(--navy);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vv-nm small{display:block;color:var(--stone);font-size:11px;margin-top:2px}
+.vv-v{font-weight:800;color:var(--navy);font-size:15px;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.vv-v small{font-weight:600;color:var(--stone);font-size:11px}
+.vv-bar{height:8px;border-radius:4px;background:#E6ECEA;margin-top:7px;overflow:hidden}
+.vv-bar i{display:block;height:100%;border-radius:4px;background:var(--cats)}
+.vv-bar.alt i{background:#3F598C}
+.vv-bar.amb i{background:#ba7517}
+.vv-tag{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.6px;padding:2px 8px;border-radius:50px;background:#DDEFE5;color:#1f6a45;text-transform:uppercase}
+.vv-tag.dn{background:#F6DEDB;color:#9a2f2f}
+@media (max-width:900px){
+  .vv-h{display:none}
+  .vv-r{grid-template-columns:1fr 1fr;gap:12px}
+  .vv-r .vv-nm{grid-column:1/-1}
+}
+
+/* ── v3: minigráfico nos cartões ── */
+.kspark{margin-top:12px;position:relative;padding-bottom:12px}
+.kspark svg{width:100%;height:34px;display:block}
+.kspark span{position:absolute;bottom:-2px;font-size:9px;color:#a3aca8;letter-spacing:.3px}
+.kspark span:first-of-type{left:0}.kspark span:last-of-type{right:0}
+
+/* ── v3: destaque dos 5 primeiros nos rankings ── */
+body.theme-light .tw tbody tr.rr1 td{background:rgba(31,122,92,.13)!important}
+body.theme-light .tw tbody tr.rr2 td{background:rgba(31,122,92,.09)!important}
+body.theme-light .tw tbody tr.rr3 td{background:rgba(31,122,92,.06)!important}
+body.theme-light .tw tbody tr.rr45 td{background:rgba(31,122,92,.03)!important}
+body.theme-light .tw tbody tr.rr1 td:first-child{box-shadow:inset 3px 0 0 var(--cats)}
+
+/* ── v3: fechamento do faturamento (barra 100%) ── */
+.fv{background:#fff;border-radius:14px;box-shadow:var(--card-sh);padding:20px 24px;margin:18px 0}
+.fv-h{display:flex;justify-content:space-between;align-items:baseline;font-size:10.5px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;color:var(--stone);margin-bottom:12px}
+.fv-h b{font-size:20px;letter-spacing:-.3px;color:var(--navy);text-transform:none}
+.fv-bar{display:flex;height:26px;border-radius:8px;overflow:hidden;background:#E6ECEA}
+.fv-bar i{display:block;height:100%;border-right:2px solid #fff}
+.fv-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 26px;margin-top:16px}
+.fv-it{display:grid;grid-template-columns:12px minmax(0,1fr) auto 52px;gap:10px;align-items:center;font-size:12.5px;padding:6px 0;border-bottom:1px solid rgba(10,26,51,.06)}
+.fv-dot{width:10px;height:10px;border-radius:3px}
+.fv-n{color:#2a3d4f;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fv-v{font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums}
+.fv-p{text-align:right;color:var(--stone);font-variant-numeric:tabular-nums}
+.vv-sec{font-size:13px;font-weight:800;letter-spacing:2px;color:var(--navy);margin:24px 0 12px;text-transform:uppercase}
+
 </style>
 </head>
 <body>
@@ -875,7 +1131,7 @@ body.theme-dark .vf-bloco-sub,body.theme-green .vf-bloco-sub{color:rgba(213,229,
       <div class="hero-divider"></div>
       <div class="hero-cats-logo" role="img" aria-label="Cats Indoor"></div>
     </div>
-    <div class="hero-meta">Fechamento mensal&nbsp;·&nbsp;<strong id="heroDate">Jun/26</strong></div>
+    <div class="hero-meta">Fechamento mensal&nbsp;·&nbsp;<strong id="heroDate"></strong></div>
   </div>
 </div>
 
@@ -904,25 +1160,36 @@ body.theme-dark .vf-bloco-sub,body.theme-green .vf-bloco-sub{color:rgba(213,229,
     <div class="krow" id="re-fin"></div>
     <div class="re-charts" style="margin-top:14px">
       <div class="cc"><div class="chart-header"><span class="chart-title">Receita, custo e despesa por mês</span></div>
-        <div style="position:relative;height:200px"><canvas id="ch-re-cascata"></canvas></div></div>
+        <div style="position:relative;height:300px"><canvas id="ch-re-cascata"></canvas></div></div>
       <div class="cc"><div class="chart-header"><span class="chart-title">Margens sobre a receita</span></div>
-        <div style="position:relative;height:200px"><canvas id="ch-re-margens"></canvas></div></div>
+        <div style="position:relative;height:300px"><canvas id="ch-re-margens"></canvas></div></div>
+    </div>
+    <div id="re-cascata-wrap">
+      <div class="topic">Estrutura do resultado</div>
+      <div class="cascata-wrap">
+        <div class="cc"><div class="chart-header"><span class="chart-title">Cascata: da receita bruta ao lucro líquido</span></div>
+          <div style="position:relative;height:400px"><canvas id="ch-re-cascata2"></canvas></div></div>
+        <div class="cc"><div class="chart-header"><span class="chart-title">Valores do período</span></div>
+          <div class="cascata-tab" id="re-cascata-tab"></div></div>
+      </div>
     </div>
     <div class="editorial re-sint" id="sint-fin"></div>
     <div class="fonte" id="fonte-fin"></div>
     <div class="topic">Comercial</div><div class="krow" id="re-com"></div>
     <div class="re-charts" style="margin-top:14px">
       <div class="cc"><div class="chart-header"><span class="chart-title">Faturamento mês a mês: 2026 vs 2025</span></div>
-        <div style="position:relative;height:210px"><canvas id="ch-re-fatcom"></canvas></div></div>
+        <div style="position:relative;height:300px"><canvas id="ch-re-fatcom"></canvas></div></div>
       <div class="cc"><div class="chart-header"><span class="chart-title">Novos clientes: 2026 vs 2025</span></div>
-        <div style="position:relative;height:210px"><canvas id="ch-re-novos"></canvas></div></div>
+        <div style="position:relative;height:300px"><canvas id="ch-re-novos"></canvas></div></div>
     </div>
+    <div class="topic">Onde estão os tutores</div>
+    <div class="cc full" style="padding-top:20px"><div id="re-mapa"></div></div>
     <div class="editorial re-sint" id="sint-com"></div>
     <div class="fonte" id="fonte-com"></div>
     <div class="topic" id="topic-re-nps">Satisfação / NPS</div><div class="krow" id="re-nps"></div>
     <div class="re-charts" style="margin-top:14px">
       <div class="cc"><div class="chart-header"><span class="chart-title">NPS mês a mês</span></div>
-        <div style="position:relative;height:180px"><canvas id="ch-re-nps"></canvas></div></div>
+        <div style="position:relative;height:300px"><canvas id="ch-re-nps"></canvas></div></div>
     </div>
     <div class="editorial re-sint" id="sint-nps"></div>
     <div class="fonte" id="fonte-nps"></div>
@@ -932,15 +1199,15 @@ body.theme-dark .vf-bloco-sub,body.theme-green .vf-bloco-sub{color:rgba(213,229,
     <div class="fonte" id="fonte-meta"></div>
     <div class="re-charts" style="margin-top:16px">
       <div class="cc"><div class="chart-header"><span class="chart-title">Progresso da meta anual</span></div>
-        <div style="position:relative;height:190px"><canvas id="ch-re-gauge"></canvas></div></div>
+        <div style="position:relative;height:300px"><canvas id="ch-re-gauge"></canvas></div></div>
       <div class="cc"><div class="chart-header"><span class="chart-title">Ritmo mensal: realizado e o que a meta exige</span></div>
-        <div style="position:relative;height:190px"><canvas id="ch-re-ritmo"></canvas></div></div>
+        <div style="position:relative;height:300px"><canvas id="ch-re-ritmo"></canvas></div></div>
     </div>
     <div class="irow" id="re-insights" style="display:none"></div>
     <div class="topic" id="topic-tendencias">Tendências: Jan/26 a Mai/26</div>
     <div class="re-charts">
-      <div class="cc"><div class="chart-header"><span class="chart-title">Faturamento Bruto: 2026 vs 2025</span></div><div style="position:relative;height:160px"><canvas id="ch-re-fat"></canvas></div></div>
-      <div class="cc"><div class="chart-header"><span class="chart-title">Lucro Líquido: evolução mensal (caixa)</span></div><div style="position:relative;height:160px"><canvas id="ch-re-ll"></canvas></div></div>
+      <div class="cc"><div class="chart-header"><span class="chart-title">Faturamento Bruto: 2026 vs 2025</span></div><div style="position:relative;height:300px"><canvas id="ch-re-fat"></canvas></div></div>
+      <div class="cc"><div class="chart-header"><span class="chart-title">Lucro Líquido: evolução mensal (caixa)</span></div><div style="position:relative;height:300px"><canvas id="ch-re-ll"></canvas></div></div>
     </div>
   </div>
 </div>
@@ -948,7 +1215,7 @@ body.theme-dark .vf-bloco-sub,body.theme-green .vf-bloco-sub{color:rgba(213,229,
 <div class="tab-panel" id="tab-dfc">
   <div class="sec">
     <div class="sec-title">DFC: Demonstrativo de Resultado</div>
-    <div class="sec-sub">Regime caixa · Jan–Jun/26 · AV% da Receita Bruta · <span id="dfc-ah-sub">AH% vs mês anterior</span></div>
+    <div class="sec-sub">Regime caixa · todos os meses lançados de 2026 · AV% da Receita Bruta · <span id="dfc-ah-sub">AH% vs mês anterior</span></div>
     <div class="dfc-bar">
       <button class="dfc-view-btn active" id="dfc-view-ana" onclick="dfcSetView('analitico')">Analítico</button>
       <button class="dfc-view-btn" id="dfc-view-sin" onclick="dfcSetView('sintetico')">Sintético</button>
@@ -959,6 +1226,7 @@ body.theme-dark .vf-bloco-sub,body.theme-green .vf-bloco-sub{color:rgba(213,229,
       <button class="dfc-view-btn" id="dfc-zero-btn" onclick="dfcToggleZero()" title="Contas sem nenhum lançamento nos últimos 3 meses fechados" style="display:none">Contas sem lançamento</button>
     </div>
     <div id="dfc-wrap"></div>
+    <div id="dfc-pessoal"></div>
   </div>
 </div>
 
@@ -972,8 +1240,8 @@ body.theme-dark .vf-bloco-sub,body.theme-green .vf-bloco-sub{color:rgba(213,229,
     <div class="cgrid" id="fin-charts" style="margin-top:20px"></div>
     <div class="topic">Comissão de Veterinários e Custo de Pessoal</div>
     <div class="cgrid">
-      <div class="cc half"><div class="chart-header"><span class="chart-title">Comissão Total (% Receita Bruta)</span></div><div style="position:relative;height:170px"><canvas id="ch-vetpct" style="position:absolute;inset:0;width:100%;height:100%"></canvas></div></div>
-      <div class="cc half"><div class="chart-header"><span class="chart-title">Total Gasto com Pessoal: composição</span></div><div style="position:relative;height:170px"><canvas id="ch-pessoal" style="position:absolute;inset:0;width:100%;height:100%"></canvas></div></div>
+      <div class="cc half"><div class="chart-header"><span class="chart-title">Comissão Total (% Receita Bruta)</span></div><div style="position:relative;height:300px"><canvas id="ch-vetpct" style="position:absolute;inset:0;width:100%;height:100%"></canvas></div></div>
+      <div class="cc half"><div class="chart-header"><span class="chart-title">Total Gasto com Pessoal: composição</span></div><div style="position:relative;height:300px"><canvas id="ch-pessoal" style="position:absolute;inset:0;width:100%;height:100%"></canvas></div></div>
     </div>
   </div>
 </div>
@@ -988,14 +1256,14 @@ body.theme-dark .vf-bloco-sub,body.theme-green .vf-bloco-sub{color:rgba(213,229,
     <div class="cgrid">
       <div class="cc full">
         <div class="chart-header"><span class="chart-title">Comparativo anual: Receita, Lucro Bruto, Resultado Operacional, Lucro Líquido</span></div>
-        <div style="position:relative;height:260px"><canvas id="ch-orc-anual"></canvas></div>
+        <div style="position:relative;height:350px"><canvas id="ch-orc-anual"></canvas></div>
       </div>
     </div>
     <div class="topic">Ritmo de Atingimento da Meta: % do orçado esperado até o mês corrente</div>
     <div class="cgrid">
       <div class="cc full">
         <div class="chart-header"><span class="chart-title">Atingimento por linha (100% = no ritmo esperado do orçamento)</span></div>
-        <div style="position:relative;height:420px"><canvas id="ch-orc-ating"></canvas></div>
+        <div style="position:relative;height:570px"><canvas id="ch-orc-ating"></canvas></div>
         <div style="font-size:11px;color:var(--cap);margin-top:8px">Ritmo esperado = Meta 2026 × (meses decorridos ÷ 12). Acima de 100% em receita/lucro é bom; acima de 100% em custo/despesa é ruim, com cores invertidas conforme o tipo de linha.</div>
       </div>
     </div>
@@ -1018,7 +1286,7 @@ body.theme-dark .vf-bloco-sub,body.theme-green .vf-bloco-sub{color:rgba(213,229,
           <button class="comp-toggle on" data-chart="fat" onclick="toggleComp(this)">✕ Comparativo 2025</button>
         </div>
         <div class="comp-wrap">
-          <div class="comp-chart" style="position:relative;height:155px"><canvas id="ch-fat" style="position:absolute;inset:0;width:100%;height:100%"></canvas></div>
+          <div class="comp-chart" style="position:relative;height:300px"><canvas id="ch-fat" style="position:absolute;inset:0;width:100%;height:100%"></canvas></div>
           <div class="comp-side on" id="cs-fat"></div>
         </div>
         <div class="cleg"><div class="li"><div class="ld" style="background:#163834"></div>2026</div><div class="li"><div class="ld" style="background:#8fb6a3"></div>2025</div><div class="li" id="leg-meta-fat"></div></div>
@@ -1060,7 +1328,7 @@ body.theme-dark .vf-bloco-sub,body.theme-green .vf-bloco-sub{color:rgba(213,229,
             <button class="fh-btn on" id="fh-2025" onclick="toggleFatHist(2025)">2025</button>
           </div>
         </div>
-        <div style="position:relative;height:150px"><canvas id="ch-hist" style="position:absolute;inset:0;width:100%;height:100%"></canvas></div>
+        <div style="position:relative;height:300px"><canvas id="ch-hist" style="position:absolute;inset:0;width:100%;height:100%"></canvas></div>
         <div class="cleg" style="margin-top:6px" id="fat-hist-leg"></div>
         <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap" id="fat-hist-deltas"></div>
       </div>
@@ -1107,12 +1375,12 @@ body.theme-dark .vf-bloco-sub,body.theme-green .vf-bloco-sub{color:rgba(213,229,
         <div class="chart-header"><span class="chart-title">Tutores Atendidos / Mês</span><button class="comp-toggle on" data-chart="tutores" onclick="toggleComp(this)">✕ Comp. 2025</button></div>
         <div class="comp-wrap"><div class="comp-chart"><canvas id="ch-tutores"></canvas></div><div class="comp-side on" id="cs-tutores"></div></div>
       </div>
-      <div class="cc half"><div class="chart-header"><span class="chart-title" id="chart-title-seg">Segmentação por Frequência (Jun/26)</span></div><div style="position:relative;height:200px"><canvas id="ch-seg" style="position:absolute;inset:0;width:100%;height:100%"></canvas></div></div>
+      <div class="cc half"><div class="chart-header"><span class="chart-title" id="chart-title-seg">Segmentação por Frequência (Jun/26)</span></div><div style="position:relative;height:300px"><canvas id="ch-seg" style="position:absolute;inset:0;width:100%;height:100%"></canvas></div></div>
     </div>
     <div class="topic">Perfil (Jun/26)</div>
     <div class="cgrid">
-      <div class="cc half"><div class="chart-header"><span class="chart-title" id="chart-title-gen">Gênero dos Tutores (Jun/26)</span></div><div style="position:relative;height:180px"><canvas id="ch-gen" style="position:absolute;inset:0;width:100%;height:100%"></canvas></div></div>
-      <div class="cc half"><div class="chart-header"><span class="chart-title" id="chart-title-anim">Animais por Tutor (Jun/26)</span></div><div style="position:relative;height:180px"><canvas id="ch-anim" style="position:absolute;inset:0;width:100%;height:100%"></canvas></div></div>
+      <div class="cc half"><div class="chart-header"><span class="chart-title" id="chart-title-gen">Gênero dos Tutores (Jun/26)</span></div><div style="position:relative;height:300px"><canvas id="ch-gen" style="position:absolute;inset:0;width:100%;height:100%"></canvas></div></div>
+      <div class="cc half"><div class="chart-header"><span class="chart-title" id="chart-title-anim">Animais por Tutor (Jun/26)</span></div><div style="position:relative;height:300px"><canvas id="ch-anim" style="position:absolute;inset:0;width:100%;height:100%"></canvas></div></div>
     </div>
     <div class="topic" id="topic-racas">Raças mais atendidas (Mai/26)</div>
     <div class="tw" id="racas-tw"></div>
@@ -1127,7 +1395,7 @@ body.theme-dark .vf-bloco-sub,body.theme-green .vf-bloco-sub{color:rgba(213,229,
     <div class="sec-sub" id="sub-mix">Participação por grupo · Mai/26</div>
     <div class="krow" id="mix-kpis"></div>
     <div class="cgrid">
-      <div class="cc half"><div class="chart-header"><span class="chart-title">Receita: Serviços vs Produtos</span></div><div style="position:relative;height:200px"><canvas id="ch-servprod" style="position:absolute;inset:0;width:100%;height:100%"></canvas></div></div>
+      <div class="cc half"><div class="chart-header"><span class="chart-title">Receita: Serviços vs Produtos</span></div><div style="position:relative;height:300px"><canvas id="ch-servprod" style="position:absolute;inset:0;width:100%;height:100%"></canvas></div></div>
       <div class="cc half" id="cc-pctserv">
         <div class="chart-header"><span class="chart-title">% de Serviços na Receita</span><button class="comp-toggle on" data-chart="pctserv" onclick="toggleComp(this)">✕ Comp. 2025</button></div>
         <div class="comp-wrap"><div class="comp-chart"><canvas id="ch-pctserv"></canvas></div><div class="comp-side on" id="cs-pctserv"></div></div>
@@ -1174,13 +1442,17 @@ body.theme-dark .vf-bloco-sub,body.theme-green .vf-bloco-sub{color:rgba(213,229,
     <div class="sec-title">Rankings</div>
     <div class="sec-sub" id="sub-rank">Top tutores e bairros · Mai/26</div>
 
-    <div class="topic">Top 25 Tutores: Concentração de Receita</div>
+    <div class="topic">Onde estão os tutores</div>
+    <div class="cc full" style="padding-top:20px;margin-bottom:8px"><div id="rank-mapa"></div></div>
+    <div class="topic" id="rank-tut-titulo">Top 25 Tutores: Concentração de Receita</div>
+    <div class="note" id="rank-tut-cob" style="display:none"></div>
     <div class="rank-controls-row">
       <div class="rank-toggle-bar" id="rtb-tut">
         <button class="rank-chip" onclick="setRankN('tut',5)">Top 5</button>
         <button class="rank-chip" onclick="setRankN('tut',10)">Top 10</button>
         <button class="rank-chip" onclick="setRankN('tut',15)">Top 15</button>
-        <button class="rank-chip active" onclick="setRankN('tut',25)">Total (25)</button>
+        <button class="rank-chip active" onclick="setRankN('tut',25)">Top 25</button>
+        <button class="rank-chip" id="rank-tut-todos" onclick="setRankN('tut',999)">Todos</button>
       </div>
       <input class="rank-search" id="search-tut" type="text" placeholder="🔍 Buscar tutor ou bairro…" oninput="setRankSearch('tut',this.value)">
     </div>
@@ -1190,7 +1462,6 @@ body.theme-dark .vf-bloco-sub,body.theme-green .vf-bloco-sub{color:rgba(213,229,
 
     <div class="topic" style="display:flex;justify-content:space-between;align-items:center">
       <span>Top Bairros</span>
-      <button class="rank-chip" style="display:flex;align-items:center;gap:6px" onclick="openBairroMap()" title="Ver mapa de calor por bairro">🗺️ Mapa de Calor</button>
     </div>
     <div class="rank-toggle-bar" id="rtb-geo">
       <button class="rank-chip" onclick="setRankN('geo',5)">Top 5</button>
@@ -1221,19 +1492,19 @@ body.theme-dark .vf-bloco-sub,body.theme-green .vf-bloco-sub{color:rgba(213,229,
       <div class="cgrid">
         <div class="cc">
           <div class="chart-header"><span class="chart-title">Receita por veterinária</span></div>
-          <div id="vetfat-chart-box" style="position:relative;height:280px"><canvas id="ch-vetfat"></canvas></div>
+          <div id="vetfat-chart-box" style="position:relative;height:380px"><canvas id="ch-vetfat"></canvas></div>
         </div>
         <div class="cc">
           <div class="chart-header"><span class="chart-title">Ticket por atendimento × ticket por tutor</span></div>
-          <div style="position:relative;height:280px"><canvas id="ch-vetfat-tk"></canvas></div>
+          <div style="position:relative;height:380px"><canvas id="ch-vetfat-tk"></canvas></div>
         </div>
       </div>
-      <div class="tw" id="vetfat-tw"></div>
+      <div id="vetfat-tw" style="margin-bottom:18px"></div>
       <div class="irow" id="vetfat-insights"></div>
 
       <div class="vf-bloco">Equipes e especialistas</div>
       <div class="vf-bloco-sub">Equipe Imagem e Bloco Cirúrgico são agendas de equipe: o atendimento é exame ou cirurgia, não consulta, por isso ficam fora da comparação com as veterinárias. Especialistas atendem por encaminhamento.</div>
-      <div class="tw" id="vetfat-tw-eq"></div>
+      <div id="vetfat-tw-eq"></div>
       <div class="irow" id="vetfat-insights-eq"></div>
       <div class="note" id="vetfat-metodo"></div>
     </div>
@@ -1248,8 +1519,8 @@ body.theme-dark .vf-bloco-sub,body.theme-green .vf-bloco-sub{color:rgba(213,229,
     <div class="topic" id="topic-nps26">NPS 2026: Jan a Jun</div>
     <div class="krow" id="nps26-kpis"></div>
     <div class="cgrid">
-      <div class="cc" style="flex:2 1 480px"><div class="chart-header"><span class="chart-title">Nota NPS Mensal · Promotores vs Detratores</span></div><div style="position:relative;height:220px"><canvas id="ch-nps26"></canvas></div></div>
-      <div class="cc half"><div class="chart-header"><span class="chart-title" id="donut-title-26">Composição Jan–Jun/26</span></div><div style="position:relative;height:220px"><canvas id="ch-nps26-donut"></canvas></div></div>
+      <div class="cc" style="flex:2 1 480px"><div class="chart-header"><span class="chart-title">Nota NPS Mensal · Promotores vs Detratores</span></div><div style="position:relative;height:300px"><canvas id="ch-nps26"></canvas></div></div>
+      <div class="cc half"><div class="chart-header"><span class="chart-title" id="donut-title-26">Composição Jan–Jun/26</span></div><div style="position:relative;height:300px"><canvas id="ch-nps26-donut"></canvas></div></div>
     </div>
     <div class="topic">Insights: Satisfação 2026</div>
     <div class="irow" id="nps26-insights"></div>
@@ -1263,8 +1534,8 @@ body.theme-dark .vf-bloco-sub,body.theme-green .vf-bloco-sub{color:rgba(213,229,
     <div class="topic" id="topic-nps25" style="margin-top:28px">NPS 2025: Histórico Anual Completo</div>
     <div class="krow" id="nps-kpis"></div>
     <div class="cgrid">
-      <div class="cc" style="flex:2 1 480px"><div class="chart-header"><span class="chart-title">Nota NPS Mensal · Promotores vs Detratores</span></div><div style="position:relative;height:220px"><canvas id="ch-nps"></canvas></div></div>
-      <div class="cc half"><div class="chart-header"><span class="chart-title" id="donut-title-25">Composição Anual 2025</span></div><div style="position:relative;height:220px"><canvas id="ch-nps-donut"></canvas></div></div>
+      <div class="cc" style="flex:2 1 480px"><div class="chart-header"><span class="chart-title">Nota NPS Mensal · Promotores vs Detratores</span></div><div style="position:relative;height:300px"><canvas id="ch-nps"></canvas></div></div>
+      <div class="cc half"><div class="chart-header"><span class="chart-title" id="donut-title-25">Composição Anual 2025</span></div><div style="position:relative;height:300px"><canvas id="ch-nps-donut"></canvas></div></div>
     </div>
     <div class="topic">Insights: Satisfação 2025</div>
     <div class="irow" id="nps-insights"></div>
@@ -1337,8 +1608,8 @@ function h25dre(key,m26){
 }
 
 const fmtR=v=>v==null?"-":"R$ "+Math.abs(Math.round(v)).toLocaleString("pt-BR")+(v<0?" (neg.)":"");
-const fmtRk=v=>v==null?"-":Math.abs(v)>=1000000?"R$ "+(v/1000000).toFixed(1)+"M":"R$ "+(v/1000).toFixed(0)+"k";
-const fmtP=v=>v==null?"-":v.toFixed(1)+"%";
+const fmtRk=v=>{ if(v==null||isNaN(v)) return "-"; const n=v<0?"−":"", a=Math.abs(v); if(a>=1e6) return n+"R$ "+(a/1e6).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})+" mi"; if(a>=1e3) return n+"R$ "+(a/1e3).toLocaleString("pt-BR",{maximumFractionDigits:a>=1e5?0:1})+" mil"; return n+"R$ "+a.toLocaleString("pt-BR",{maximumFractionDigits:0}); };
+const fmtP=v=>v==null||isNaN(v)?"-":v.toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})+"%";
 const fmtN=v=>v==null?"-":Math.round(v).toLocaleString("pt-BR");
 function delta(v26,v25){
   if(!v25||v25===0) return null;
@@ -1435,14 +1706,15 @@ function showSubTab(subId){
   renderTab(subId);
 }
 
-const TAB_THEME = { resumo:'dark', dfc:'light', fin:'light', orc:'light', mapa:'light', fat:'dark', novos:'dark', tut:'dark', mix:'dark', rank:'dark', vet:'dark', nps:'green' };
+const TAB_THEME = { resumo:'light', dfc:'light', fin:'light', orc:'light', mapa:'light', fat:'light', novos:'light', tut:'light', mix:'light', rank:'light', vet:'light', nps:'light' };
 const TAB_PILL = { resumo:'01 · Resumo Executivo', dfc:'02 · Financeiro · DFC', fin:'02 · Financeiro · Resultado', orc:'02 · Financeiro · Orçamento', mapa:'02 · Financeiro · Indicadores', fat:'03 · Comercial · Faturamento', novos:'03 · Comercial · Novos Clientes', tut:'03 · Comercial · Tutores & Ticket', mix:'03 · Comercial · Mix de Receita', rank:'03 · Comercial · Rankings', vet:'03 · Comercial · Veterinários', nps:'04 · Satisfação · NPS' };
 function applyTheme(panelId){
   const t=TAB_THEME[panelId]||'light';
   document.body.classList.remove('theme-dark','theme-light','theme-green');
   document.body.classList.add('theme-'+t);
   const panel=document.getElementById('tab-'+panelId);
-  if(panel){ const sec=panel.querySelector('.sec'); if(sec) sec.setAttribute('data-pill', TAB_PILL[panelId]||''); }
+  if(panel){ const sec=panel.querySelector('.sec'); if(sec) sec.setAttribute('data-pill', TAB_PILL[panelId]||'');
+    const tt=panel.querySelector('.sec-title'); if(tt && !tt.querySelector('.u')){ const p=tt.textContent.trim().split(' '); const ult=p.pop(); tt.innerHTML=(p.length?p.join(' ')+' ':'')+'<span class="u">'+ult+'</span>'; } }
   return t;
 }
 function activatePanel(panelId){
@@ -1602,8 +1874,8 @@ function mkChart(id,config){
   if(!ctx) return null;
   return CHARTS[id]=new Chart(ctx,config);
 }
-let C26="#163834", C25="#8fb6a3", CMETA="#ba7517", C25a="rgba(123,189,175,.55)";
-let LEGCOL="rgba(228,240,232,.96)";
+let C26="#1F7A5C", C25="#C9D0D3", CMETA="#ba7517", C25a="rgba(201,208,211,.75)";
+let LEGCOL="#2a3833";
 
 // ── Insight editorial helper
 function ic(tipo, label, texto){
@@ -1974,7 +2246,7 @@ function renderResumo(tid){
       const resta = Math.max(0, mp.meta - mp.real);
       mkChart("ch-re-gauge",{type:"doughnut",
         data:{labels:["Realizado","Falta"],datasets:[{data:[feito,resta],
-          backgroundColor:["rgba(47,143,110,.92)","rgba(213,229,216,.16)"],borderWidth:0}]},
+          backgroundColor:["rgba(47,143,110,.92)","rgba(31,122,92,.10)"],borderWidth:0}]},
         options:{responsive:true,maintainAspectRatio:false,circumference:180,rotation:270,cutout:"72%",
           plugins:{legend:{position:"bottom",labels:{font:{size:11},boxWidth:12,color:LEGCOL}},
             doughnutPct:{enabled:false},
@@ -1995,13 +2267,13 @@ function renderResumo(tid){
         data:{labels:eixo,datasets:[
           {label:"Receita realizada",data:realizados,backgroundColor:"rgba(47,143,110,.85)",borderRadius:4,order:2},
           {label:"Necessário para a meta ("+fmtRk(mp.necessarioMes)+"/mês)",data:exigidoArr,
-           backgroundColor:"rgba(227,181,105,.28)",borderColor:"#e3b569",borderWidth:1.5,borderRadius:4,order:1}
+           backgroundColor:"rgba(186,117,23,.18)",borderColor:"#ba7517",borderWidth:1.5,borderRadius:4,order:1}
         ]},
         options:{responsive:true,maintainAspectRatio:false,
           plugins:{legend:{position:"bottom",labels:{font:{size:10},boxWidth:12,color:LEGCOL}},
             barValue:{enabled:true,color:LEGCOL,fontSize:10,minVal:1,fmt:v=>fmtRk(v)},
             tooltip:{callbacks:{label:c=>" "+c.dataset.label+": "+fmtRk(c.parsed.y)}}},
-          scales:{y:{beginAtZero:true,ticks:{callback:v=>fmtRk(v)},grid:{color:"rgba(213,229,216,.09)"}},
+          scales:{y:{beginAtZero:true,ticks:{callback:v=>fmtRk(v)},grid:{color:"rgba(10,26,51,.07)"}},
                   x:{grid:{display:false}}}}});
     }
 
@@ -2020,7 +2292,7 @@ function renderResumo(tid){
           plugins:{legend:{position:"bottom",labels:{font:{size:10},boxWidth:12,color:LEGCOL}},
             barValue:{enabled:false},
             tooltip:{callbacks:{label:c=>" "+c.dataset.label+": "+fmtRk(c.parsed.y)}}},
-          scales:{y:{beginAtZero:true,ticks:{callback:v=>fmtRk(v)},grid:{color:"rgba(213,229,216,.09)"}},
+          scales:{y:{beginAtZero:true,ticks:{callback:v=>fmtRk(v)},grid:{color:"rgba(10,26,51,.07)"}},
                   x:{grid:{display:false}}}}});
 
       // 6d. Margens sobre a receita
@@ -2035,12 +2307,12 @@ function renderResumo(tid){
         data:{labels:mesesFin.map(lbl),datasets:[
           {label:"Margem bruta",data:mgB,borderColor:"#2f8f6e",backgroundColor:"rgba(47,143,110,.14)",fill:true,tension:.35,pointRadius:4},
           {label:"Margem operacional",data:mgO,borderColor:"#7fb0d9",tension:.35,pointRadius:3},
-          {label:"Margem líquida",data:mgL,borderColor:"#e3b569",borderDash:[5,3],tension:.35,pointRadius:3}
+          {label:"Margem líquida",data:mgL,borderColor:"#ba7517",borderDash:[5,3],tension:.35,pointRadius:3}
         ]},
         options:{responsive:true,maintainAspectRatio:false,
           plugins:{legend:{position:"bottom",labels:{font:{size:10},boxWidth:12,color:LEGCOL}},
             tooltip:{callbacks:{label:c=>" "+c.dataset.label+": "+fmtP(c.parsed.y)}}},
-          scales:{y:{beginAtZero:true,ticks:{callback:v=>v.toFixed(0)+"%"},grid:{color:"rgba(213,229,216,.09)"}},
+          scales:{y:{beginAtZero:true,ticks:{callback:v=>v.toFixed(0)+"%"},grid:{color:"rgba(10,26,51,.07)"}},
                   x:{grid:{display:false}}}}});
     }
 
@@ -2051,28 +2323,28 @@ function renderResumo(tid){
         const eq25 = m => { const e=m.replace("/26","/25"); return D.fat25[e]?D.fat25[e].bruto:null; };
         mkChart("ch-re-fatcom",{type:"bar",
           data:{labels:mCom.map(lbl),datasets:[
-            {label:"2025",data:mCom.map(eq25),backgroundColor:"rgba(213,229,216,.55)",borderRadius:4},
+            {label:"2025",data:mCom.map(eq25),backgroundColor:"#C9D0D3",borderRadius:4},
             {label:"2026",data:mCom.map(m=>D.fat26[m].bruto),backgroundColor:"rgba(47,143,110,.92)",borderRadius:4}
           ]},
           options:{responsive:true,maintainAspectRatio:false,
             plugins:{legend:{position:"bottom",labels:{font:{size:10},boxWidth:12,color:LEGCOL}},
               barValue:{enabled:true,color:LEGCOL,fontSize:9,minVal:1,fmt:v=>fmtRk(v)},
               tooltip:{callbacks:{label:c=>" "+c.dataset.label+": "+fmtRk(c.parsed.y)}}},
-            scales:{y:{beginAtZero:true,ticks:{callback:v=>fmtRk(v)},grid:{color:"rgba(213,229,216,.09)"}},
+            scales:{y:{beginAtZero:true,ticks:{callback:v=>fmtRk(v)},grid:{color:"rgba(10,26,51,.07)"}},
                     x:{grid:{display:false}}}}});
 
         // novos clientes, mesma régua do faturamento
         const eqNov25 = m => { const e=m.replace("/26","/25"); return D.fat25[e]?D.fat25[e].novos:null; };
         mkChart("ch-re-novos",{type:"bar",
           data:{labels:mCom.map(lbl),datasets:[
-            {label:"2025",data:mCom.map(eqNov25),backgroundColor:"rgba(213,229,216,.55)",borderRadius:4},
+            {label:"2025",data:mCom.map(eqNov25),backgroundColor:"#C9D0D3",borderRadius:4},
             {label:"2026",data:mCom.map(m=>D.fat26[m].novos),backgroundColor:"rgba(47,143,110,.92)",borderRadius:4}
           ]},
           options:{responsive:true,maintainAspectRatio:false,
             plugins:{legend:{position:"bottom",labels:{font:{size:10},boxWidth:12,color:LEGCOL}},
               barValue:{enabled:true,color:LEGCOL,fontSize:9,minVal:1,fmt:v=>String(Math.round(v))},
               tooltip:{callbacks:{label:c=>" "+c.dataset.label+": "+fmtN(c.parsed.y)+" novos clientes"}}},
-            scales:{y:{beginAtZero:true,grid:{color:"rgba(213,229,216,.09)"}},x:{grid:{display:false}}}}});
+            scales:{y:{beginAtZero:true,grid:{color:"rgba(10,26,51,.07)"}},x:{grid:{display:false}}}}});
       }
     }
 
@@ -2085,7 +2357,7 @@ function renderResumo(tid){
             {label:"NPS",data:mesesNps.map(m=>D.nps26.nota[D.M26.indexOf(m)]),
              borderColor:"#2f8f6e",backgroundColor:"rgba(47,143,110,.14)",fill:true,tension:.35,pointRadius:5},
             {label:"Zona de excelência (75%)",data:mesesNps.map(()=>75),
-             borderColor:"#7fd9a0",borderDash:[6,4],borderWidth:1.5,pointRadius:0,fill:false}
+             borderColor:"#1F7A5C",borderDash:[6,4],borderWidth:1.5,pointRadius:0,fill:false}
           ]},
           options:{responsive:true,maintainAspectRatio:false,
             plugins:{legend:{position:"bottom",labels:{font:{size:10},boxWidth:12,color:LEGCOL,
@@ -2097,7 +2369,7 @@ function renderResumo(tid){
                         " "+D.nps26.prom[i]+" promotores · "+D.nps26.det[i]+" detratores",
                         " "+D.nps26.resp[i]+" respostas"];
               }}}},
-            scales:{y:{min:0,max:100,ticks:{callback:v=>v+"%"},grid:{color:"rgba(213,229,216,.09)"}},
+            scales:{y:{min:0,max:100,ticks:{callback:v=>v+"%"},grid:{color:"rgba(10,26,51,.07)"}},
                     x:{grid:{display:false}}}}});
       }
     }
@@ -2109,17 +2381,17 @@ function renderResumo(tid){
   const reFat26=reAllM.map(m=>D.fat26[m]?.bruto||null);
   const reFat25=reAllM.map(m=>h25fat(m)?.bruto||null);
   mkChart("ch-re-fat",{type:"bar",data:{labels:reAllM,datasets:[
-    {label:"2025",data:reFat25,backgroundColor:"rgba(213,229,216,.55)",borderRadius:5},
+    {label:"2025",data:reFat25,backgroundColor:"#C9D0D3",borderRadius:5},
     {label:"2026",data:reFat26,backgroundColor:reAllM.map(m=>ms.includes(m)?"rgba(47,143,110,.92)":"rgba(47,143,110,.3)"),borderRadius:5}
-  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{font:{size:12}}},barValue:{enabled:true,minVal:1,color:LEGCOL,fontSize:10,fmt:v=>fmtRk(v)}},scales:{y:{ticks:{callback:v=>fmtRk(v)},grid:{color:"rgba(213,229,216,.09)"}},x:{grid:{display:false}}}}});
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{font:{size:12}}},barValue:{enabled:true,minVal:1,color:LEGCOL,fontSize:10,fmt:v=>fmtRk(v)}},scales:{y:{ticks:{callback:v=>fmtRk(v)},grid:{color:"rgba(10,26,51,.07)"}},x:{grid:{display:false}}}}});
 
   const reLL=D.M26.map((_,i)=>D.dre26["Lucro Líquido"][i]??null);
   mkChart("ch-re-ll",{type:"bar",data:{labels:D.M26,datasets:[{
     label:"Lucro Líquido",
     data:reLL,
-    backgroundColor:reLL.map(v=>v===null?"rgba(213,229,216,.35)":v>=0?"rgba(90,140,94,.75)":"rgba(192,82,74,.7)"),
+    backgroundColor:reLL.map(v=>v===null?"#C9D0D3":v>=0?"rgba(90,140,94,.75)":"rgba(192,82,74,.7)"),
     borderRadius:5
-  }]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},barValue:{enabled:true,color:LEGCOL,fontSize:11,fmt:v=>fmtRk(v)}},scales:{y:{ticks:{callback:v=>fmtRk(v)},grid:{color:"rgba(213,229,216,.09)"}},x:{grid:{display:false}}}}});
+  }]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},barValue:{enabled:true,color:LEGCOL,fontSize:11,fmt:v=>fmtRk(v)}},scales:{y:{ticks:{callback:v=>fmtRk(v)},grid:{color:"rgba(10,26,51,.07)"}},x:{grid:{display:false}}}}});
 }
 
 function renderDFC(tid){
@@ -2232,13 +2504,11 @@ function renderDFC(tid){
   function fmtV(v){
     if(v==null)return "-";
     const s=v<0?"-":""; const a=Math.abs(v);
-    if(a>=1000000) return s+"R$ "+(a/1e6).toFixed(2)+"M";
-    if(a>=1000)    return s+"R$ "+(a/1e3).toFixed(1)+"k";
-    return s+"R$ "+a.toFixed(0);
+    return (v<0?"−":"")+"R$ "+Math.round(a).toLocaleString("pt-BR");
   }
   function avFmt(v,r){
     if(v==null||!r)return "-";
-    return (Math.abs(v)/r*100).toFixed(1)+"%";
+    return (Math.abs(v)/r*100).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})+"%";
   }
   /* AH% = mês anterior no array; retorna HTML da célula */
   function ahCell(vals, idx, isCost, vals25){
@@ -2256,7 +2526,7 @@ function renderDFC(tid){
     if(Math.abs(pct)<0.05) return "<td class='ah-eq month-end'>-</td>";
     const good = isCost?(pct<0):(pct>0);
     const cls  = good?"ah-pos":"ah-neg";
-    return `<td class='${cls} month-end'>${pct>=0?"▲":"▼"} ${Math.abs(pct).toFixed(1)}%</td>`;
+    return `<td class='${cls} month-end'>${pct>=0?"+":"−"}${Math.abs(pct).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})}%</td>`;
   }
 
 
@@ -2311,7 +2581,7 @@ function renderDFC(tid){
     /* Seta em toda subcategoria (filha de um grupo), qualquer que seja o nível */
     const temPai = !!(r.memberOf && r.memberOf.length);
     const rotulo = String(r.l).replace(/^↳\s*/,'');
-    const seta = (temPai && !isResult && !isGroup && !isCat) ? '↳ ' : '';
+    const seta = '';
     h += `<td class='cat-td'>${seta}${rotulo}</td>`;
 
     /* Colunas mensais */
@@ -2334,6 +2604,7 @@ function renderDFC(tid){
   });
 
   h += "</tbody></table>";
+  let hp = '', hc = '';
   /* ── Card: Total Gasto com Pessoal (Pessoal + comissões de veterinários) ── */
   {
     const soma = k => idxComDre.reduce((a,i)=>a+((D.dre26[k]||[])[i]||0),0);
@@ -2346,7 +2617,7 @@ function renderDFC(tid){
     const pp   = v => tot? (v/tot*100).toFixed(1)+"%" : "-";
     const per  = nM ? (nM===1?ms[idxComDre[0]]:ms[idxComDre[0]]+"–"+ms[idxComDre[nM-1]]) : "";
     if(tot){
-      h += `<div class='topic' style='margin-top:26px'>Total Gasto com Pessoal · ${per}</div>
+      hp += `<div class='topic' style='margin-top:40px'>Total Gasto com Pessoal · ${per}</div>
       <div class='krow'>
         <div class='kpi'><div class='kl'>Total Gasto com Pessoal</div><div class='kv'>${fmtV(tot)}</div><div class='ks'>${rbTot?(tot/rbTot*100).toFixed(1)+"% da Receita Bruta":""} · ${fmtV(tot/nM)}/mês</div></div>
         <div class='kpi'><div class='kl'>Pessoal (CLT e encargos)</div><div class='kv'>${fmtV(pes)}</div><div class='ks'>${pp(pes)} do total${rbTot?" · "+(pes/rbTot*100).toFixed(1)+"% da RB":""}</div></div>
@@ -2357,12 +2628,13 @@ function renderDFC(tid){
     }
   }
 
-  h += `<div class='dfc-note'><strong>Convenções:</strong> (+) entradas · (−) saídas · (=) totalizadores.
+  hc = `<div class='dfc-note' style='margin-top:12px'><strong>Convenções:</strong> (+) entradas · (−) saídas · (=) totalizadores.
     AV% = peso sobre Receita Bruta. AH% = variação vs mês anterior (fica vazio quando não há mês anterior ou variação nula).
     Clique em uma linha agregadora para expandir/recolher o detalhamento.
     Contas sem lançamento nos últimos 3 meses fechados ficam ocultas; use o botão "Contas sem lançamento" para exibi-las.</div>`;
 
   document.getElementById("dfc-wrap").innerHTML = h;
+  document.getElementById("dfc-pessoal").innerHTML = hc + hp;
   const zb = document.getElementById("dfc-zero-btn");
   if(zb){
     zb.style.display = nZeradas ? "" : "none";
@@ -2477,14 +2749,12 @@ function _renderDfcModalChart(){
   const fmtV=(v)=>{
     if(v==null)return "-";
     const s=v<0?"-":""; const a=Math.abs(v);
-    if(a>=1000000) return s+"R$ "+(a/1e6).toFixed(2)+"M";
-    if(a>=1000)    return s+"R$ "+(a/1e3).toFixed(1)+"k";
-    return s+"R$ "+a.toFixed(0);
+    return (v<0?"−":"")+"R$ "+Math.round(a).toLocaleString("pt-BR");
   };
   if(window._dfcModalChart){ window._dfcModalChart.destroy(); window._dfcModalChart=null; }
   const prevColor = Chart.defaults.color, prevBorder = Chart.defaults.borderColor;
-  Chart.defaults.color = 'rgba(213,229,216,.75)';
-  Chart.defaults.borderColor = 'rgba(213,229,216,.12)';
+  Chart.defaults.color = '#41504a';
+  Chart.defaults.borderColor = 'rgba(10,26,51,.08)';
   const labelPlugin = {
     id:'ptLabels',
     afterDatasetsDraw(chart){
@@ -2496,7 +2766,7 @@ function _renderDfcModalChart(){
           const v=ds.data[i]; if(v==null) return;
           ctx.save();
           ctx.font='700 10px Montserrat, sans-serif';
-          ctx.fillStyle=ds.borderColor||'#d5e5d8';
+          ctx.fillStyle=ds.borderColor||'#0a1a33';
           ctx.textAlign='center';
           ctx.fillText(fmtV(v), pt.x, pt.y-9);
           ctx.restore();
@@ -2509,13 +2779,13 @@ function _renderDfcModalChart(){
     responsive:true, maintainAspectRatio:false,
     layout:{padding:{top:22}},
     interaction:{mode:'index',intersect:false},
-    scales:{ y:{ ticks:{callback:v=>fmtV(v)}, grid:{color:'rgba(213,229,216,.09)'} }, x:{grid:{display:false}} }
+    scales:{ y:{ ticks:{callback:v=>fmtV(v)}, grid:{color:'rgba(10,26,51,.07)'} }, x:{grid:{display:false}} }
   };
   if(st.view==='prog'){
     window._dfcModalChart = new Chart(document.getElementById('dfc-modal-chart'),{
       type:'line',
       data:{ labels, datasets:[
-        { label:st.label, _label:true, data:vSel, borderColor:'#8fd6ab', backgroundColor:'rgba(143,214,171,.13)', borderWidth:3, tension:.32, pointRadius:single?6:4, pointBackgroundColor:'#8fd6ab', fill:true }
+        { label:st.label, _label:true, data:vSel, borderColor:'#1F7A5C', backgroundColor:'rgba(31,122,92,.10)', borderWidth:3, tension:.32, pointRadius:single?6:4, pointBackgroundColor:'#1F7A5C', fill:true }
       ]},
       options:{ ...baseOpts, plugins:{ legend:{display:false}, tooltip:{callbacks:{label:c=>fmtV(c.parsed.y)}} } },
       plugins:[labelPlugin]
@@ -2539,10 +2809,10 @@ function _renderDfcModalChart(){
     window._dfcModalChart = new Chart(document.getElementById('dfc-modal-chart'),{
       type:'line',
       data:{ labels, datasets:[
-        { label:'2026', _label:true, data:vSel, borderColor:'#8fd6ab', backgroundColor:'transparent', borderWidth:3, tension:.32, pointRadius:single?6:4, pointBackgroundColor:'#8fd6ab', fill:false },
+        { label:'2026', _label:true, data:vSel, borderColor:'#1F7A5C', backgroundColor:'transparent', borderWidth:3, tension:.32, pointRadius:single?6:4, pointBackgroundColor:'#1F7A5C', fill:false },
         { label:'2025', data:v25Sel, borderColor:'rgba(166,190,169,.8)', borderWidth:2, borderDash:[5,4], tension:.32, pointRadius:single?5:3, pointBackgroundColor:'rgba(166,190,169,.8)', fill:false }
       ]},
-      options:{ ...baseOpts, plugins:{ legend:{position:'bottom',labels:{boxWidth:12,padding:10,usePointStyle:true,color:'rgba(213,229,216,.92)',font:{size:12,family:"'Montserrat',sans-serif"}}}, tooltip:{callbacks:{label:c=>c.dataset.label+': '+fmtV(c.parsed.y)}} } },
+      options:{ ...baseOpts, plugins:{ legend:{position:'bottom',labels:{boxWidth:12,padding:10,usePointStyle:true,color:'#2a3833',font:{size:12,family:"'Montserrat',sans-serif"}}}, tooltip:{callbacks:{label:c=>c.dataset.label+': '+fmtV(c.parsed.y)}} } },
       plugins:[labelPlugin]
     });
     const tot26 = validIdx.reduce((a,i)=>a+(vSel[i]||0),0);
@@ -2752,8 +3022,8 @@ function renderMapa(tid){
     const bad=rows.filter(r=>r.status==='bad').length;
     const parts=[];
     if(ok)  parts.push('<span style="color:#9fd1a6">'+ok+' no alvo</span>');
-    if(warn)parts.push('<span style="color:#e3b569">'+warn+' em andamento</span>');
-    if(bad) parts.push('<span style="color:#e2a7a3">'+bad+' abaixo</span>');
+    if(warn)parts.push('<span style="color:#ba7517">'+warn+' em andamento</span>');
+    if(bad) parts.push('<span style="color:#b23a3a">'+bad+' abaixo</span>');
     return parts.length?' \u00b7 '+parts.join(' \u00b7 '):'';
   };
   // Montar HTML
@@ -2917,7 +3187,7 @@ function renderFat(tid){
   // 2025 entra primeiro (fica à esquerda do par, tom claro); 2026 depois
   // (à direita, tom escuro). Mesma convenção em todos os comparativos.
   const ds=[];
-  if(on) ds.push({label:"2025",data:padNull2(d25),backgroundColor:"rgba(213,229,216,.55)",borderColor:C25,borderRadius:4,type:"bar",stack:"b"});
+  if(on) ds.push({label:"2025",data:padNull2(d25),backgroundColor:"#C9D0D3",borderColor:C25,borderRadius:4,type:"bar",stack:"b"});
   ds.push({label:"2026",data:padNull2(d26),backgroundColor:"rgba(47,143,110,.92)",borderColor:C26,borderRadius:4,type:"bar",stack:"a"});
   if(showJul){
     // Nenhum dataset tem valor nessa categoria: a barra inteira é desenhada pelo
@@ -2929,7 +3199,7 @@ function renderFat(tid){
       txtReal: fmtRk(D.julProj.fatParcial),
       txtProj: fmtRk(D.julProj.fatProjetado),
       corSolida: "rgba(47,143,110,.9)",
-      corBorda: "#7fd9a0",
+      corBorda: "#1F7A5C",
       dash: [6,4]
     };
   }
@@ -2943,12 +3213,12 @@ function renderFat(tid){
       ` Projeção do mês fechado: ${fmtRk(D.julProj.fatProjetado)}`,
       ` Faltam ${fmtRk(D.julProj.fatProjetado-D.julProj.fatParcial)} para atingir a projeção`];
     return " "+fmtRk(c.parsed.y);
-  }}}},scales:{y:{ticks:{callback:v=>fmtRk(v)},grid:{color:"rgba(213,229,216,.09)"}},x:{grid:{display:false}}}}});
+  }}}},scales:{y:{ticks:{callback:v=>fmtRk(v)},grid:{color:"rgba(10,26,51,.07)"}},x:{grid:{display:false}}}}});
   if(on) document.getElementById("cs-fat").innerHTML=compSideHTML("2026",fat26,"2025",fat25,fmtRk);
 
   // Chart: ticket, SEM projeção (média não se projeta por extrapolação linear); mostra só Parcial 2026 e Parcial-equivalente 2025
   const ton=compOn("ticket");
-  const dstk=[{label:"Ticket 2026",data:padNull1(baseMs.map(m=>D.fat26[m]?.tickTutor||null)),borderColor:C26,backgroundColor:"rgba(213,229,216,.16)",fill:true,tension:.35,pointRadius:5,type:"line"}];
+  const dstk=[{label:"Ticket 2026",data:padNull1(baseMs.map(m=>D.fat26[m]?.tickTutor||null)),borderColor:C26,backgroundColor:"rgba(31,122,92,.10)",fill:true,tension:.35,pointRadius:5,type:"line"}];
   if(ton) dstk.push({label:"Ticket 2025",data:padNull1(baseMs.map(m=>h25fat(m)?.tickTutor||null)),borderColor:C25,borderDash:[4,3],tension:.35,pointRadius:3,type:"line"});
   if(showJul){
     // Só plota se o ticket parcial existir. Quando o fechamento parcial traz apenas
@@ -2962,7 +3232,7 @@ function renderFat(tid){
     if(c.dataset.label===mesParc+" parcial") return [` Ticket médio parcial: ${fmtRk(D.julProj.tkTutorParcial)}`,` Realizado até ${D.julProj.ateData}: ${fmtRk(D.julProj.fatParcial)} / ${D.julProj.tutoresParcial} tutores`];
     if(c.dataset.label===mesParcAnt+" parcial (equiv.)") return [` Ticket médio equivalente ${mesParcAnt}: ${fmtRk(D.julProj.tkTutor25ParcialEquiv)}`,` Base pro-rata: ${fmtRk(D.julProj.fat25ParcialEquiv)} / ${D.julProj.tutores25ParcialEquiv} tutores`];
     return " "+c.dataset.label+": R$ "+(c.parsed.y?Math.round(c.parsed.y).toLocaleString("pt-BR"):"-");
-  }}}},scales:{y:{beginAtZero:true,ticks:{callback:v=>"R$ "+v.toFixed(0)},grid:{color:"rgba(213,229,216,.09)"}},x:{grid:{display:false}}}}});
+  }}}},scales:{y:{beginAtZero:true,ticks:{callback:v=>"R$ "+Math.round(v).toLocaleString("pt-BR")},grid:{color:"rgba(10,26,51,.07)"}},x:{grid:{display:false}}}}});
   if(ton) document.getElementById("cs-ticket").innerHTML=compSideHTML("2026",tk26,"2025",tk25,v=>"R$ "+(v?Math.round(v).toLocaleString("pt-BR"):"-"));
 
   // Chart: histórico 4 anos com toggles
@@ -2994,7 +3264,7 @@ function renderFat(tid){
   mkChart("ch-hist",{type:"bar",data:{labels:m5lbl,datasets:histDs},options:{
     responsive:true,maintainAspectRatio:false,
     plugins:{legend:{position:"bottom",labels:{font:{size:12},padding:12}},barValue:{enabled:true,color:LEGCOL,fontSize:10,minVal:50000,fmt:v=>fmtRk(v)}},
-    scales:{y:{ticks:{callback:v=>fmtRk(v)},grid:{color:"rgba(213,229,216,.09)"}},x:{grid:{display:false}}}
+    scales:{y:{ticks:{callback:v=>fmtRk(v)},grid:{color:"rgba(10,26,51,.07)"}},x:{grid:{display:false}}}
   }});
   // Deltas 2026 vs anos selecionados
   const sum26h=h26arr.reduce((a,v)=>a+v,0);
@@ -3055,25 +3325,25 @@ function renderNovos(tid){
 
   const non=compOn("novos");
   mkChart("ch-novos",{type:"bar",data:{labels:labelsEixo_(ms,non),datasets:[
-    ...(non?[{label:"2025",data:ms.map(m=>h25fat(m)?.novos||null),backgroundColor:"rgba(213,229,216,.55)",borderRadius:4}]:[]),
+    ...(non?[{label:"2025",data:ms.map(m=>h25fat(m)?.novos||null),backgroundColor:"#C9D0D3",borderRadius:4}]:[]),
     {label:"2026",data:ms.map(m=>D.fat26[m]?.novos||null),backgroundColor:"rgba(47,143,110,.92)",borderRadius:4}
-  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:non,position:"bottom",labels:{font:{size:11},boxWidth:12,padding:8}},barValue:{enabled:true,color:LEGCOL,fontSize:10,fmt:v=>String(v)}},scales:{y:{grid:{color:"rgba(213,229,216,.09)"}},x:{grid:{display:false}}}}});
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:non,position:"bottom",labels:{font:{size:11},boxWidth:12,padding:8}},barValue:{enabled:true,color:LEGCOL,fontSize:10,fmt:v=>String(v)}},scales:{y:{grid:{color:"rgba(10,26,51,.07)"}},x:{grid:{display:false}}}}});
   if(non) document.getElementById("cs-novos").innerHTML=compSideHTML("2026",n26,"2025",n25,fmtN);
 
   const tnon=compOn("ticknovo");
   mkChart("ch-ticknovo",{type:"line",data:{labels:labelsEixo_(ms,tnon),datasets:[
-    {label:"Ticket Novo 2026",data:ms.map(m=>D.fat26[m]?.tickNovo||null),borderColor:C26,backgroundColor:"rgba(213,229,216,.16)",fill:true,tension:.35,pointRadius:5},
+    {label:"Ticket Novo 2026",data:ms.map(m=>D.fat26[m]?.tickNovo||null),borderColor:C26,backgroundColor:"rgba(31,122,92,.10)",fill:true,tension:.35,pointRadius:5},
     ...(tnon?[{label:"Ticket Novo 2025",data:ms.map(m=>h25fat(m)?.tickNovo||null),borderColor:C25,borderDash:[4,3],tension:.35,pointRadius:3}]:[])
-  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{callback:v=>"R$ "+v.toFixed(0)},grid:{color:"rgba(213,229,216,.09)"}},x:{grid:{display:false}}}}});
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{callback:v=>"R$ "+Math.round(v).toLocaleString("pt-BR")},grid:{color:"rgba(10,26,51,.07)"}},x:{grid:{display:false}}}}});
   if(tnon) document.getElementById("cs-ticknovo").innerHTML=compSideHTML("2026",tk26,"2025",tk25,v=>"R$ "+(v?Math.round(v).toLocaleString("pt-BR"):"-"));
 
   // 3º gráfico: participação % mensal dos novos no faturamento
   const partArr=ms.map(m=>{const fn=D.fat26[m]?.fatNovos||0,fb=D.fat26[m]?.bruto||0;return fb>0?parseFloat((fn/fb*100).toFixed(1)):null;});
   const p25arr=ms.map(m=>{const h=h25fat(m);const fn=h?.fatNovos||0,fb=h?.bruto||0;return fb>0?parseFloat((fn/fb*100).toFixed(1)):null;});
   const poncomp=compOn("novos");
-  const pds=[{label:"% Novos 2026",data:partArr,borderColor:C26,backgroundColor:"rgba(213,229,216,.14)",fill:true,tension:.4,pointRadius:5,pointBackgroundColor:C26}];
+  const pds=[{label:"% Novos 2026",data:partArr,borderColor:C26,backgroundColor:"rgba(31,122,92,.10)",fill:true,tension:.4,pointRadius:5,pointBackgroundColor:C26}];
   if(poncomp) pds.push({label:"% Novos 2025",data:p25arr,borderColor:C25,borderDash:[4,3],tension:.4,pointRadius:3,fill:false});
-  mkChart("ch-partic",{type:"line",data:{labels:ms,datasets:pds},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{font:{size:12},boxWidth:14,padding:10}},tooltip:{callbacks:{label:c=>c.dataset.label+": "+c.parsed.y.toFixed(1)+"%"}}},scales:{y:{suggestedMin:0,suggestedMax:70,ticks:{callback:v=>v+"%"},grid:{color:"rgba(213,229,216,.09)"}},x:{grid:{display:false}}}}});
+  mkChart("ch-partic",{type:"line",data:{labels:ms,datasets:pds},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{font:{size:12},boxWidth:14,padding:10}},tooltip:{callbacks:{label:c=>c.dataset.label+": "+c.parsed.y.toFixed(1)+"%"}}},scales:{y:{suggestedMin:0,suggestedMax:70,ticks:{callback:v=>v+"%"},grid:{color:"rgba(10,26,51,.07)"}},x:{grid:{display:false}}}}});
 }
 
 function renderTut(tid){
@@ -3111,21 +3381,21 @@ function renderTut(tid){
   ].join("");
   const ton=compOn("tutores");
   mkChart("ch-tutores",{type:"bar",data:{labels:labelsEixo_(ms,ton),datasets:[
-    ...(ton?[{label:"2025",data:ms.map(m=>h25fat(m)?.tutores||null),backgroundColor:"rgba(213,229,216,.55)",borderRadius:4}]:[]),
+    ...(ton?[{label:"2025",data:ms.map(m=>h25fat(m)?.tutores||null),backgroundColor:"#C9D0D3",borderRadius:4}]:[]),
     {label:"2026",data:ms.map(m=>D.fat26[m]?.tutores||null),backgroundColor:"rgba(47,143,110,.92)",borderRadius:4}
-  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:ton,position:"bottom",labels:{font:{size:11},boxWidth:12,padding:8}},barValue:{enabled:true,color:LEGCOL,fontSize:10,fmt:v=>String(v)}},scales:{y:{grid:{color:"rgba(213,229,216,.09)"}},x:{grid:{display:false}}}}});
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:ton,position:"bottom",labels:{font:{size:11},boxWidth:12,padding:8}},barValue:{enabled:true,color:LEGCOL,fontSize:10,fmt:v=>String(v)}},scales:{y:{grid:{color:"rgba(10,26,51,.07)"}},x:{grid:{display:false}}}}});
   if(ton) document.getElementById("cs-tutores").innerHTML=compSideHTML("2026",t26,"2025",t25,fmtN);
 
-  mkChart("ch-seg",{type:"doughnut",data:{labels:D.seg.map(s=>s.s),datasets:[{data:D.seg.map(s=>s.r),backgroundColor:["rgba(213,229,216,.75)","rgba(213,229,216,.9)","rgba(180,150,220,.72)"],borderWidth:2,borderColor:"#fff"}]},options:{responsive:true,maintainAspectRatio:false,plugins:{doughnutPct:{enabled:true,minPct:7},legend:{position:"bottom",labels:{font:{size:12},generateLabels:function(chart){var ds=chart.data.datasets[0];var tot=ds.data.reduce(function(a,b){return a+b;},0);return chart.data.labels.map(function(lbl,i){return {text:lbl+"·"+(ds.data[i]/tot*100).toFixed(1)+"%",fillStyle:ds.backgroundColor[i],fontColor:LEGCOL,strokeStyle:"#fff",lineWidth:1,hidden:false,index:i};});}}},tooltip:{callbacks:{label:function(c){var tot=c.dataset.data.reduce(function(a,b){return a+b;},0);return " "+c.label+": "+(c.parsed/tot*100).toFixed(1)+"%";}}}},cutout:"55%"}});
-  mkChart("ch-gen",{type:"doughnut",data:{labels:D.genTutor.map(g=>g.g),datasets:[{data:D.genTutor.map(g=>g.r),backgroundColor:["rgba(213,229,216,.85)","rgba(127,176,217,.8)","rgba(180,150,220,.72)"],borderWidth:2,borderColor:"#fff"}]},options:{responsive:true,maintainAspectRatio:false,plugins:{doughnutPct:{enabled:true,minPct:7},legend:{position:"bottom",labels:{font:{size:12},generateLabels:function(chart){var ds=chart.data.datasets[0];var tot=ds.data.reduce(function(a,b){return a+b;},0);return chart.data.labels.map(function(lbl,i){return {text:lbl+"·"+(ds.data[i]/tot*100).toFixed(1)+"%",fillStyle:ds.backgroundColor[i],fontColor:LEGCOL,strokeStyle:"#fff",lineWidth:1,hidden:false,index:i};});}}},tooltip:{callbacks:{label:function(c){var tot=c.dataset.data.reduce(function(a,b){return a+b;},0);return " "+c.label+": "+(c.parsed/tot*100).toFixed(1)+"%";}}}},cutout:"50%"}});
-  mkChart("ch-anim",{type:"bar",data:{labels:D.animais.map(a=>a.n),datasets:[{label:"Tutores",data:D.animais.map(a=>a.tut),backgroundColor:"rgba(213,229,216,.8)",borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{barValue:{enabled:true,color:"#7fb0d9",fmt:function(v){return v.toString();}},legend:{display:false}},scales:{y:{suggestedMax:Math.max(...D.animais.map(a=>a.tut))*1.2,grid:{color:"rgba(213,229,216,.09)"}},x:{grid:{display:false}}}}});
+  mkChart("ch-seg",{type:"doughnut",data:{labels:D.seg.map(s=>s.s),datasets:[{data:D.seg.map(s=>s.r),backgroundColor:["#A8D5C2","#1F7A5C","#0F4245"],borderWidth:2,borderColor:"#fff"}]},options:{responsive:true,maintainAspectRatio:false,plugins:{doughnutPct:{enabled:true,minPct:7},legend:{position:"bottom",labels:{font:{size:12},generateLabels:function(chart){var ds=chart.data.datasets[0];var tot=ds.data.reduce(function(a,b){return a+b;},0);return chart.data.labels.map(function(lbl,i){return {text:lbl+"·"+(ds.data[i]/tot*100).toFixed(1)+"%",fillStyle:ds.backgroundColor[i],fontColor:LEGCOL,strokeStyle:"#fff",lineWidth:1,hidden:false,index:i};});}}},tooltip:{callbacks:{label:function(c){var tot=c.dataset.data.reduce(function(a,b){return a+b;},0);return " "+c.label+": "+(c.parsed/tot*100).toFixed(1)+"%";}}}},cutout:"55%"}});
+  mkChart("ch-gen",{type:"doughnut",data:{labels:D.genTutor.map(g=>g.g),datasets:[{data:D.genTutor.map(g=>g.r),backgroundColor:["#1F7A5C","#3F598C","rgba(180,150,220,.72)"],borderWidth:2,borderColor:"#fff"}]},options:{responsive:true,maintainAspectRatio:false,plugins:{doughnutPct:{enabled:true,minPct:7},legend:{position:"bottom",labels:{font:{size:12},generateLabels:function(chart){var ds=chart.data.datasets[0];var tot=ds.data.reduce(function(a,b){return a+b;},0);return chart.data.labels.map(function(lbl,i){return {text:lbl+"·"+(ds.data[i]/tot*100).toFixed(1)+"%",fillStyle:ds.backgroundColor[i],fontColor:LEGCOL,strokeStyle:"#fff",lineWidth:1,hidden:false,index:i};});}}},tooltip:{callbacks:{label:function(c){var tot=c.dataset.data.reduce(function(a,b){return a+b;},0);return " "+c.label+": "+(c.parsed/tot*100).toFixed(1)+"%";}}}},cutout:"50%"}});
+  mkChart("ch-anim",{type:"bar",data:{labels:D.animais.map(a=>a.n),datasets:[{label:"Tutores",data:D.animais.map(a=>a.tut),backgroundColor:"#1F7A5C",borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{barValue:{enabled:true,color:"#7fb0d9",fmt:function(v){return v.toString();}},legend:{display:false}},scales:{y:{suggestedMax:Math.max(...D.animais.map(a=>a.tut))*1.2,grid:{color:"rgba(10,26,51,.07)"}},x:{grid:{display:false}}}}});
 
   let rh="<table><thead><tr><th>#</th><th>Raça</th><th class='r'>Receita</th><th class='r'>%</th><th class='r'>Tutores</th></tr></thead><tbody>";
   D.racas.forEach((r,i)=>rh+=`<tr><td>${i+1}</td><td>${r.n}</td><td class='r'>${fmtRk(r.r)}</td><td class='r'>${r.p.toFixed(1)}%</td><td class='r'>${r.tut||"-"}</td></tr>`);
   document.getElementById("racas-tw").innerHTML=rh+"</tbody></table>";
 
   let ph="<table><thead><tr><th>Forma de Pagamento</th><th class='r'>Receita</th><th class='r'>%</th><th class='r'>Vendas</th><th class='r'>Ticket</th></tr></thead><tbody>";
-  D.pag.forEach(p=>ph+=`<tr><td>${p.f}</td><td class='r'>${fmtRk(p.r)}</td><td class='r'>${p.p.toFixed(1)}%</td><td class='r'>${p.v}</td><td class='r'>R$ ${p.tk.toFixed(0)}</td></tr>`);
+  D.pag.forEach(p=>ph+=`<tr><td>${p.f}</td><td class='r'>${fmtRk(p.r)}</td><td class='r'>${p.p.toFixed(1)}%</td><td class='r'>${p.v}</td><td class='r'>R$ ${Math.round(p.tk).toLocaleString('pt-BR')}</td></tr>`);
   document.getElementById("pag-tw").innerHTML=ph+"</tbody></table>";
 
 }
@@ -3146,25 +3416,25 @@ function renderMix(tid){
     `<div class="kpi"><div class="kl">Grupo Líder · ${D.M26[D.M26.length-1]}</div><div class="kv">${grupoLider?.g||'-'}</div><div class="ks">${grupoLider?fmtP(grupoLider.p)+" · "+fmtRk(grupoLider.r):''}</div></div>`,
     `<div class="kpi"><div class="kl">Nº de Grupos Ativos</div><div class="kv">${nGrupos}</div><div class="ks">Categorias com receita</div></div>`
   ].join("");
-  mkChart("ch-servprod",{type:"doughnut",data:{labels:["Serviços","Produtos"],datasets:[{data:[serv26,fat26-serv26],backgroundColor:["rgba(213,229,216,.9)","rgba(127,176,217,.8)"],borderWidth:2,borderColor:"#fff"}]},options:{responsive:true,maintainAspectRatio:false,plugins:{doughnutPct:{enabled:true,minPct:7},legend:{position:"bottom",labels:{font:{size:12},generateLabels:function(chart){var ds=chart.data.datasets[0];var tot=ds.data.reduce(function(a,b){return a+b;},0);return chart.data.labels.map(function(lbl,i){return {text:lbl+"·"+(ds.data[i]/tot*100).toFixed(1)+"%",fillStyle:ds.backgroundColor[i],fontColor:LEGCOL,strokeStyle:"#fff",lineWidth:1,hidden:false,index:i};});}}},tooltip:{callbacks:{label:function(c){var tot=c.dataset.data.reduce(function(a,b){return a+b;},0);return " "+c.label+": "+(c.parsed/tot*100).toFixed(1)+"%";}}}},cutout:"50%"}});
+  mkChart("ch-servprod",{type:"doughnut",data:{labels:["Serviços","Produtos"],datasets:[{data:[serv26,fat26-serv26],backgroundColor:["#1F7A5C","#3F598C"],borderWidth:2,borderColor:"#fff"}]},options:{responsive:true,maintainAspectRatio:false,plugins:{doughnutPct:{enabled:true,minPct:7},legend:{position:"bottom",labels:{font:{size:12},generateLabels:function(chart){var ds=chart.data.datasets[0];var tot=ds.data.reduce(function(a,b){return a+b;},0);return chart.data.labels.map(function(lbl,i){return {text:lbl+"·"+(ds.data[i]/tot*100).toFixed(1)+"%",fillStyle:ds.backgroundColor[i],fontColor:LEGCOL,strokeStyle:"#fff",lineWidth:1,hidden:false,index:i};});}}},tooltip:{callbacks:{label:function(c){var tot=c.dataset.data.reduce(function(a,b){return a+b;},0);return " "+c.label+": "+(c.parsed/tot*100).toFixed(1)+"%";}}}},cutout:"50%"}});
   const pon=compOn("pctserv");
   const pct26=ms.map(m=>D.fat26[m]?.pctServ||null);
   const pct25=ms.map(m=>h25fat(m)?.pctServ||null);
   mkChart("ch-pctserv",{type:"line",data:{labels:labelsEixo_(ms,pon),datasets:[
-    {label:"% Serviços 2026",data:pct26,borderColor:C26,backgroundColor:"rgba(213,229,216,.16)",fill:true,tension:.35,pointRadius:5},
+    {label:"% Serviços 2026",data:pct26,borderColor:C26,backgroundColor:"rgba(31,122,92,.10)",fill:true,tension:.35,pointRadius:5},
     ...(pon?[{label:"% Serviços 2025",data:pct25,borderColor:C25,borderDash:[4,3],tension:.35,pointRadius:3}]:[])
-  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:0,max:100,ticks:{callback:v=>v+"%"},grid:{color:"rgba(213,229,216,.09)"}},x:{grid:{display:false}}}}});
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:0,max:100,ticks:{callback:v=>v+"%"},grid:{color:"rgba(10,26,51,.07)"}},x:{grid:{display:false}}}}});
   if(pon){const avg26=pct26.filter(v=>v!=null).reduce((a,b)=>a+b,0)/(pct26.filter(v=>v!=null).length||1);const avg25=pct25.filter(v=>v!=null).reduce((a,b)=>a+b,0)/(pct25.filter(v=>v!=null).length||1);document.getElementById("cs-pctserv").innerHTML=compSideHTML("2026",avg26,"2025",avg25,v=>fmtP(v));}
 
   const evolServ=ms.map(m=>{const b=D.fat26[m]?.bruto||0,p=D.fat26[m]?.pctServ||0;return Math.round(b*p/100);});
   const evolProd=ms.map(m=>{const b=D.fat26[m]?.bruto||0,p=D.fat26[m]?.pctServ||0;return Math.round(b*(1-p/100));});
   mkChart("ch-mix-evol",{type:"bar",data:{labels:ms,datasets:[
-    {label:"Serviços",data:evolServ,backgroundColor:"rgba(213,229,216,.9)",borderRadius:4,stack:"a"},
+    {label:"Serviços",data:evolServ,backgroundColor:"#1F7A5C",borderRadius:4,stack:"a"},
     {label:"Produtos",data:evolProd,backgroundColor:"rgba(127,176,217,.68)",borderRadius:4,stack:"a"}
   ]},options:{responsive:true,maintainAspectRatio:false,
     plugins:{barValue:{enabled:true,stacked:true,minVal:40000,minH:20,color:"#fff",fmt:function(v){return fmtRk(v);}},
              legend:{position:"bottom",labels:{font:{size:12},boxWidth:12,padding:10}}},
-    scales:{y:{stacked:true,ticks:{callback:v=>fmtRk(v)},grid:{color:"rgba(213,229,216,.09)"}},
+    scales:{y:{stacked:true,ticks:{callback:v=>fmtRk(v)},grid:{color:"rgba(10,26,51,.07)"}},
              x:{stacked:true,grid:{display:false}}}}});
   renderMixTabela_();
   renderRankProd();
@@ -3226,6 +3496,7 @@ function setRankGeoFilter(bairro){
   window.RANK_GEO_FILTER = (window.RANK_GEO_FILTER===bairro||bairro===null) ? null : bairro;
   renderRank();
   if(window.RANK_GEO_FILTER) document.getElementById('rank-tut-tw').scrollIntoView({behavior:'smooth',block:'nearest'});
+  if(typeof renderMapaPoa==='function') renderMapaPoa('rank-mapa');
 }
 function setRankSearch(key,val){ window.RANK_SEARCH[key]=val.toLowerCase().trim(); key==='prod'?renderRankProd():renderRank(); }
 
@@ -3261,6 +3532,9 @@ const COORD_BAIRROS_POA = (function(){
     "Sarandi":[-29.9878166,-51.1294422], "Teresópolis":[-30.0778929,-51.2080896],
     "Três Figueiras":[-30.0346736,-51.1700732], "Tristeza":[-30.1099521,-51.2542557],
     "Vila Imbuhy":[-29.9533519,-51.0997532],   // fica em Cachoeirinha
+    "Cristal":[-30.0841997,-51.2402516], "Lomba do Pinheiro":[-30.098491,-51.1261664],
+    "Itaí":[-30.0034381,-51.3052502],            // fica em Eldorado do Sul
+    "Sans Souci":[-30.0447547,-51.310687],       // fica em Eldorado do Sul
     "Vila Ipiranga":[-30.0216344,-51.1516364], "Vila Jardim":[-30.0341317,-51.151278],
     "Vila Nova":[-30.1176023,-51.20681]
   };
@@ -3306,7 +3580,7 @@ function renderBairroMap(){
     if(!coord) return;
     const inten=g.r/maxR;                       // 0..1
     const radius=7+Math.sqrt(inten)*15;         // 7..22px (antes 14..48, sobrepunha)
-    const cor = inten>0.66? "#b33a3a" : inten>0.33 ? "#e3b569" : "#2f8f6e";
+    const cor = inten>0.66? "#b33a3a" : inten>0.33 ? "#ba7517" : "#2f8f6e";
     const marker=L.circleMarker(coord,{
       radius:radius, color:"#ffffff", weight:1.5, opacity:.9,
       fillColor:cor, fillOpacity:.72
@@ -3412,14 +3686,20 @@ function aplicarDetalhePorPeriodo_(meses){
     .sort((a,b)=>b.r-a.r);
 
   // ---- Top Tutores (rank recalculado sobre o período) ----
-  let tut = agregarDetalhe_(F.top25, M, {chave:l=>l.Tutor, rotulos:['Tutor','Bairro'],
+  let tut = agregarDetalhe_(F.top25, M, {chave:l=>l.Tutor+'|'+(l.Bairro||''), rotulos:['Tutor','Bairro'],
     somar:['Receita (R$)','Visitas','Animais']});
   tut = recalcPct_(tut, 'Receita (R$)', '% Participação');
   tut.sort((a,b)=>b['Receita (R$)']-a['Receita (R$)']);
   const totTut = tut.reduce((a,x)=>a+(x['Receita (R$)']||0),0) || 1;
   tut.forEach(x => x['% Participação'] = pctFat(x['Receita (R$)']||0, totTut));
   let acc = 0;
-  D.top25 = tut.slice(0,25).map((l,i)=>{
+  // Mês com mais de 25 linhas em "Top Tutores" traz a lista completa de tutores atendidos.
+  const nTutMes = {};
+  (F.top25||[]).forEach(l=>{ const m=String(l['Mês']); nTutMes[m]=(nTutMes[m]||0)+1; });
+  const mesesCompletos = D.detalheMeses.filter(m=>(nTutMes[m]||0)>25);
+  D.tutCob = { ok: D.detalheMeses.length>0 && mesesCompletos.length===D.detalheMeses.length,
+               completos: mesesCompletos, parciais: D.detalheMeses.filter(m=>mesesCompletos.indexOf(m)<0) };
+  D.top25 = (D.tutCob.ok ? tut : tut.slice(0,25)).map((l,i)=>{
     acc += l['Receita (R$)'];
     return {rank:i+1, t:l.Tutor, b:l.Bairro||'', r:l['Receita (R$)'], p:l['% Participação'],
       pa: pctFat(acc, totTut), vis:l.Visitas,
@@ -3496,7 +3776,7 @@ function aplicarDetalhePorPeriodo_(meses){
   D.diaSem = dia.map(l=>({d:l.Categoria, r:l['Receita (R$)'], p:l['% Participação'], v:l.Vendas,
     tk: l.Vendas ? Math.round(l['Receita (R$)']/l.Vendas*100)/100 : 0}))
     .sort((a,b)=>ordemDia.indexOf(a.d)-ordemDia.indexOf(b.d));
-  let tur = agregarDetalhe_(bDT['Turno'], M, {chave:l=>l.Categoria, rotulos:['Categoria'],
+  let tur = agregarDetalhe_((bDT['Turno']||[]).map(l=>Object.assign({},l,{Categoria:normTurno_(l.Categoria)})), M, {chave:l=>l.Categoria, rotulos:['Categoria'],
     somar:['Receita (R$)']});
   tur = recalcPct_(tur, 'Receita (R$)', '% Participação');
   D.turnos = tur.map(l=>({t:l.Categoria, r:l['Receita (R$)'], p:l['% Participação']}))
@@ -3564,16 +3844,19 @@ function renderRank(){
   if(subRank) subRank.textContent="Top tutores e bairros · "+rotuloDetalhe_();
 
   /* ---- TUTORES ---- */
-  let tutData=D.top25.slice(0,RN.tut===999?25:RN.tut);
+  // Com filtro de bairro ou busca, procura em todos os tutores do período (não só no Top N).
+  let tutData=D.top25;
   if(GF) tutData=tutData.filter(t=>t.b===GF);
   if(SRCH.tut) tutData=tutData.filter(t=>t.t.toLowerCase().includes(SRCH.tut)||t.b.toLowerCase().includes(SRCH.tut));
+  if(!GF && !SRCH.tut && RN.tut<999) tutData=tutData.slice(0,RN.tut);
+  infoTutores_();
   const tutRec=tutData.reduce((a,t)=>a+t.r,0);
   const maxTP=tutData.length?Math.max(...tutData.map(t=>t.p)):1;
 
   document.getElementById('rank-tut-kpi').innerHTML=kpiBar([
     {l:'Tutores exibidos', v:tutData.length},
     {l:'Receita acumulada', v:fmtRk(tutRec), s:fatTotal?`${(tutRec/fatTotal*100).toFixed(1)}% do faturamento`:''},
-    {l:'Ticket médio', v:tutData.length?'R$ '+(tutRec/tutData.length).toFixed(0):'-'},
+    {l:'Ticket médio', v:tutData.length?'R$ '+Math.round(tutRec/tutData.length).toLocaleString('pt-BR'):'-'},
     {l:'Segmentos', v:(()=>{const h=tutData.filter(t=>t.vis>=6).length,r=tutData.filter(t=>t.vis>1&&t.vis<6).length,u=tutData.filter(t=>t.vis===1).length;return h+' heavy · '+r+' rec. · '+u+' única';})()}
   ]);
 
@@ -3582,7 +3865,7 @@ function renderRank(){
 
   let th=`<table><thead><tr><th>#</th><th>Tutor</th><th>Bairro</th><th class='r'>Receita</th><th>Participação</th><th class='r'>% Acum.</th><th class='r'>Visitas (${(D.detalheMeses&&D.detalheMeses.length>1)?'período':'mês'})</th><th class='r'>Animais</th><th class='r'>Tick./Vis.</th><th>Segmento (${(D.detalheMeses&&D.detalheMeses.length>1)?'período':'mês'})</th></tr></thead><tbody>`;
   tutData.forEach((t,i)=>{
-    th+=`<tr class='${rowCls(i)}'><td><strong>${t.rank}</strong></td><td>${t.t}</td><td>${t.b}</td><td class='r'>${fmtRk(t.r)}</td><td>${mBar(t.p,maxTP)}</td><td class='r'>${t.pa.toFixed(1)}%</td><td class='r'>${t.vis}</td><td class='r'>${t.an}</td><td class='r'>R$ ${t.tk.toFixed(0)}</td><td>${segBadge(t.vis)}</td></tr>`;
+    th+=`<tr class='${rowCls(i)}'><td><strong>${t.rank}</strong></td><td>${t.t}</td><td>${t.b}</td><td class='r'>${fmtRk(t.r)}</td><td>${mBar(t.p,maxTP)}</td><td class='r'>${t.pa.toFixed(1)}%</td><td class='r'>${t.vis}</td><td class='r'>${t.an}</td><td class='r'>R$ ${Math.round(t.tk).toLocaleString('pt-BR')}</td><td>${segBadge(t.vis)}</td></tr>`;
   });
   if(!tutData.length) th+=`<tr><td colspan='10' style='text-align:center;color:var(--muted);padding:18px'>Nenhum tutor encontrado</td></tr>`;
   document.getElementById('rank-tut-tw').innerHTML=th+'</tbody></table>';
@@ -3598,13 +3881,13 @@ function renderRank(){
     {l:'Bairros exibidos', v:geoAll.length},
     {l:'Receita coberta', v:fmtRk(geoRec), s:fatTotal?`${(geoRec/fatTotal*100).toFixed(1)}% do faturamento`:''},
     {l:'Tutores cobertos', v:geoTut},
-    {l:'Ticket médio geral', v:geoTut?'R$ '+(geoRec/geoTut).toFixed(0):'-', s:'Clique no bairro para filtrar tutores ▲'}
+    {l:'Ticket médio geral', v:geoTut?'R$ '+Math.round(geoRec/geoTut).toLocaleString('pt-BR'):'-', s:'Clique no bairro para filtrar tutores ▲'}
   ])+`<div class="rank-geo-hint">💡 Clique em qualquer linha para filtrar a tabela de tutores acima</div>`;
 
   let gh=`<table><thead><tr><th>#</th><th>Bairro</th><th class='r'>Receita</th><th>Participação</th><th class='r'>Tutores</th><th class='r'>Tick./Tutor</th></tr></thead><tbody>`;
   geoAll.forEach((g,i)=>{
     const sel=GF===g.b;
-    gh+=`<tr class='${rowCls(i)} rank-geo-row${sel?' rank-geo-sel':''}' onclick="setRankGeoFilter('${g.b}')"><td><strong>${i+1}</strong></td><td>${g.b}${sel?' <span style="color:var(--green);font-size:11px">✓</span>':''}</td><td class='r'>${fmtRk(g.r)}</td><td>${mBar(g.p,maxGP)}</td><td class='r'>${g.tut}</td><td class='r'>R$ ${g.tk.toFixed(0)}</td></tr>`;
+    gh+=`<tr class='${rowCls(i)} rank-geo-row${sel?' rank-geo-sel':''}' onclick="setRankGeoFilter('${g.b}')"><td><strong>${i+1}</strong></td><td>${g.b}${sel?' <span style="color:var(--green);font-size:11px">✓</span>':''}</td><td class='r'>${fmtRk(g.r)}</td><td>${mBar(g.p,maxGP)}</td><td class='r'>${g.tut}</td><td class='r'>R$ ${Math.round(g.tk).toLocaleString('pt-BR')}</td></tr>`;
   });
   document.getElementById('rank-geo-tw').innerHTML=gh+'</tbody></table>';
   updToggles('rtb-geo','geo');
@@ -3658,7 +3941,7 @@ function renderRankProd(){
   let ph=`<table><thead><tr><th>#</th><th>Produto / Serviço</th><th>Grupo</th><th>Tipo</th><th class='r'>Receita</th><th>Participação</th><th class='r'>% Acum.</th><th class='r'>Itens</th><th class='r'>Ticket</th></tr></thead><tbody>`;
   prodData.forEach((p,i)=>{
     const bg=p.tipo==='Serviço'?'#d9ecdc':'#dbe6f2', fg=p.tipo==='Serviço'?'#1f4a2e':'#16305c';
-    ph+=`<tr class='${rowCls(i)}'><td><strong>${p.rank}</strong></td><td>${p.n}</td><td>${p.g}</td><td><span style='font-size:11px;padding:3px 11px;border-radius:8px;font-weight:800;white-space:nowrap;background:${bg};color:${fg}'>${p.tipo}</span></td><td class='r'>${fmtRk(p.r)}</td><td>${mBar(p.p,maxPP)}</td><td class='r'>${p.pa.toFixed(1)}%</td><td class='r'>${p.it}</td><td class='r'>R$ ${p.tk.toFixed(0)}</td></tr>`;
+    ph+=`<tr class='${rowCls(i)}'><td><strong>${p.rank}</strong></td><td>${p.n}</td><td>${p.g}</td><td><span style='font-size:11px;padding:3px 11px;border-radius:8px;font-weight:800;white-space:nowrap;background:${bg};color:${fg}'>${p.tipo}</span></td><td class='r'>${fmtRk(p.r)}</td><td>${mBar(p.p,maxPP)}</td><td class='r'>${p.pa.toFixed(1)}%</td><td class='r'>${p.it}</td><td class='r'>R$ ${Math.round(p.tk).toLocaleString('pt-BR')}</td></tr>`;
   });
   if(!prodData.length) ph+=`<tr><td colspan='9' style='text-align:center;color:var(--muted);padding:18px'>Nenhum item encontrado</td></tr>`;
   document.getElementById('rank-prod-tw').innerHTML=ph+'</tbody></table>';
@@ -3676,13 +3959,16 @@ function renderRankProd(){
     ed+=`Os <strong class="st">5 maiores itens</strong> somam <strong class="st">${fmtP(p5/fatTotal*100)}</strong> do faturamento de ${per}, e os ${D.topProd.length} ranqueados cobrem <strong class="st">${fmtP(p30/fatTotal*100)}</strong>; o restante está pulverizado em itens fora do ranking. `;
   }
   if(lider) ed+=`<strong class="st">${lider.n}</strong> (${lider.g}) lidera com ${fmtRk(lider.r)}. `;
-  if(topTk) ed+=`Entre os itens com 5 ou mais unidades, o maior ticket é <strong class="st">${topTk.n}</strong> (R$ ${topTk.tk.toFixed(0)} em ${topTk.it} itens).`;
+  if(topTk) ed+=`Entre os itens com 5 ou mais unidades, o maior ticket é <strong class="st">${topTk.n}</strong> (R$ ${Math.round(topTk.tk).toLocaleString('pt-BR')} em ${topTk.it} itens).`;
   const edEl=document.getElementById('mix-prod-editorial');
   if(edEl) edEl.innerHTML=ed;
 }
 
 function renderVet(tid){
-  const s=st(tid), ms=s.months;
+  const s=st(tid), msTodos=s.months;
+  // Comissão e pessoal vêm da DRE: só entram os meses com financeiro lançado.
+  // Sem isso, um mês sem DRE aparecia como "R$ 0k · ▼ 100% vs 2025".
+  const semDre=mesesSemDre_(msTodos), ms=msTodos.filter(m=>semDre.indexOf(m)<0);
 
   /* ── métricas base ── */
   const com26=ms.reduce((a,m)=>{const i=D.M26.indexOf(m);return a+(D.dre26["Veterinários Terceirizados"][i]||0)+(D.dre26["Veterinários Rotina e Plantão"][i]||0);},0);
@@ -3698,13 +3984,21 @@ function renderVet(tid){
   const eficiencia=com26?rb26/com26:null;
 
   /* ── KPIs (6 cards) ── */
+  if(!ms.length){
+    const quais=semDre.join(", ");
+    const card=(l)=>`<div class="kpi"><div class="kl">${l}</div><div class="kv">-</div><div class="ks">Financeiro de ${quais} ainda não lançado</div></div>`;
+    document.getElementById("vet-kpis").innerHTML=["Comissão Total","% da Receita Bruta","Comissões Vet.","Rotina e Plantão","Total Gasto Pessoal","Custo por Visita"].map(card).join("");
+    renderVetFat();
+    return;
+  }
+  const notaSemDre = semDre.length ? " · sem "+semDre.join(", ")+" (financeiro não lançado)" : "";
   document.getElementById("vet-kpis").innerHTML=[
-    `<div class="kpi"><div class="kl">Comissão Total</div><div class="kv">${fmtRk(com26)}</div>${deltaHTML(delta(com26,com25))}<div class="ks">Período selecionado</div></div>`,
+    `<div class="kpi"><div class="kl">Comissão Total</div><div class="kv">${fmtRk(com26)}</div>${deltaHTML(delta(com26,com25))}<div class="ks">Período selecionado${notaSemDre}</div></div>`,
     `<div class="kpi"><div class="kl">% da Receita Bruta</div><div class="kv">${rb26?fmtP(com26/rb26*100):"-"}</div><div class="ks">Custo de comissões s/ receita</div></div>`,
     `<div class="kpi"><div class="kl">Comissões Vet.</div><div class="kv">${fmtRk(vet26)}</div><div class="ks">${rb26?fmtP(vet26/rb26*100)+" da RB":""} · Terceirizados</div></div>`,
     `<div class="kpi"><div class="kl">Rotina e Plantão</div><div class="kv">${fmtRk(rot26)}</div><div class="ks">${rb26?fmtP(rot26/rb26*100)+" da RB":""} · Serviços rotina</div></div>`,
     `<div class="kpi"><div class="kl">Total Gasto Pessoal</div><div class="kv">${fmtRk(gastoPTotal)}</div><div class="ks">${pctGastoP?fmtP(pctGastoP)+" da receita bruta":""}</div></div>`,
-    `<div class="kpi"><div class="kl">Custo por Visita</div><div class="kv">${custoPorVisita?"R$ "+custoPorVisita.toFixed(0):"-"}</div><div class="ks">Total Pessoal ÷ ${vendas26} visitas</div></div>`
+    `<div class="kpi"><div class="kl">Custo por Visita</div><div class="kv">${custoPorVisita?"R$ "+Math.round(custoPorVisita).toLocaleString("pt-BR"):"-"}</div><div class="ks">Total Pessoal ÷ ${vendas26} visitas</div></div>`
   ].join("");
 
   renderVetFat();
@@ -3887,7 +4181,7 @@ function renderNPS26(M){
     {label:"Promotores",data:prom,backgroundColor:"rgba(47,143,110,.75)",stack:"a",borderRadius:4},
     {label:"Detratores",data:det,backgroundColor:"rgba(179,58,58,.7)",stack:"b",borderRadius:4},
     {label:"NPS %",data:nota,type:"line",borderColor:C26,borderWidth:2.5,pointRadius:4,pointBackgroundColor:C26,fill:false,yAxisID:"y2",tension:0.3}
-  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{font:{size:12},boxWidth:12,padding:12}}},scales:{y:{stacked:true,title:{display:true,text:"Qtd. respondentes"},grid:{color:"rgba(213,229,216,.09)"},ticks:{stepSize:5}},y2:{position:"right",min:0,max:105,title:{display:true,text:"NPS %"},grid:{display:false},ticks:{callback:v=>v+"%"}},x:{grid:{display:false}}}}});
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{font:{size:12},boxWidth:12,padding:12}}},scales:{y:{stacked:true,title:{display:true,text:"Qtd. respondentes"},grid:{color:"rgba(10,26,51,.07)"},ticks:{stepSize:5}},y2:{position:"right",min:0,max:105,title:{display:true,text:"NPS %"},grid:{display:false},ticks:{callback:v=>v+"%"}},x:{grid:{display:false}}}}});
 
   mkChart("ch-nps26-donut",{type:"doughnut",data:{labels:["Promotores","Neutros","Detratores"],datasets:[{data:[promTotal,neutTotal,detTotal],backgroundColor:["rgba(47,143,110,.8)","rgba(120,120,120,.5)","rgba(179,58,58,.75)"],borderWidth:2,borderColor:"#fff"}]},options:{responsive:true,maintainAspectRatio:false,cutout:"58%",plugins:{doughnutPct:{enabled:true,minPct:3},legend:{position:"bottom",labels:{font:{size:12},boxWidth:12,padding:10,generateLabels:function(chart){const ds=chart.data.datasets[0];const tot=ds.data.reduce((a,b)=>a+b,0)||1;return chart.data.labels.map((lbl,i)=>({text:lbl+" · "+fmtP(ds.data[i]/tot*100),fillStyle:ds.backgroundColor[i],fontColor:LEGCOL,strokeStyle:"#fff",lineWidth:1,hidden:false,index:i}));}}},tooltip:{callbacks:{label:c=>" "+c.label+": "+c.parsed+" ("+fmtP(c.parsed/(respTotal||1)*100)+")"}}}}});
 
@@ -3904,7 +4198,7 @@ function renderNPS26(M){
     const rowClass=nota[i]===100?"hl":(nota[i]<70?"warn-row":"");
     nh+=`<tr class="${rowClass}"><td>${m}</td><td class='r'><b>${nota[i].toFixed(1)}%</b></td><td class='r'><span style="background:${z.bg};color:${z.color};border-radius:6px;padding:3px 10px;font-size:11px;font-weight:800;white-space:nowrap">${z.label}</span></td><td class='r'>${prom[i]}</td><td class='r'>${neut||0}</td><td class='r'>${det[i]||0}</td><td class='r'>${resp[i]}</td></tr>`;
   });
-  nh+="<tr style='background:rgba(213,229,216,.1)'><td><b>Total "+ctxLabel(M)+"</b></td><td class='r'><b>"+fmtP(notaMedia)+"</b></td><td class='r'><span style='background:"+zone.bg+";color:"+zone.color+";border-radius:6px;padding:3px 10px;font-size:11px;font-weight:800'>"+zone.label+"</span></td><td class='r'><b>"+promTotal+"</b></td><td class='r'><b>"+neutTotal+"</b></td><td class='r'><b>"+detTotal+"</b></td><td class='r'><b>"+respTotal+"</b></td></tr>";
+  nh+="<tr style='background:rgba(10,26,51,.07)'><td><b>Total "+ctxLabel(M)+"</b></td><td class='r'><b>"+fmtP(notaMedia)+"</b></td><td class='r'><span style='background:"+zone.bg+";color:"+zone.color+";border-radius:6px;padding:3px 10px;font-size:11px;font-weight:800'>"+zone.label+"</span></td><td class='r'><b>"+promTotal+"</b></td><td class='r'><b>"+neutTotal+"</b></td><td class='r'><b>"+detTotal+"</b></td><td class='r'><b>"+respTotal+"</b></td></tr>";
   document.getElementById("nps26-tw").innerHTML=nh+"</tbody></table>";
   renderNpsRespostas("nps26-resp","topic-nps26-resp",M);
 }
@@ -3946,7 +4240,7 @@ function renderNPS25(M){
     {label:"Promotores",data:prom,backgroundColor:"rgba(47,143,110,.75)",stack:"a",borderRadius:4},
     {label:"Detratores",data:det,backgroundColor:"rgba(179,58,58,.7)",stack:"b",borderRadius:4},
     {label:"NPS %",data:nota,type:"line",borderColor:C26,borderWidth:2.5,pointRadius:4,pointBackgroundColor:C26,fill:false,yAxisID:"y2",tension:0.3}
-  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{font:{size:12},boxWidth:12,padding:12}}},scales:{y:{stacked:true,title:{display:true,text:"Qtd. respondentes"},grid:{color:"rgba(213,229,216,.09)"},ticks:{stepSize:5}},y2:{position:"right",min:Math.max(0,Math.min(...nota)-15),max:105,title:{display:true,text:"NPS %"},grid:{display:false},ticks:{callback:v=>v+"%"}},x:{grid:{display:false}}}}});
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{font:{size:12},boxWidth:12,padding:12}}},scales:{y:{stacked:true,title:{display:true,text:"Qtd. respondentes"},grid:{color:"rgba(10,26,51,.07)"},ticks:{stepSize:5}},y2:{position:"right",min:Math.max(0,Math.min(...nota)-15),max:105,title:{display:true,text:"NPS %"},grid:{display:false},ticks:{callback:v=>v+"%"}},x:{grid:{display:false}}}}});
 
   mkChart("ch-nps-donut",{type:"doughnut",data:{labels:["Promotores","Neutros","Detratores"],datasets:[{data:[promTotal,neutTotal,detTotal],backgroundColor:["rgba(47,143,110,.8)","rgba(120,120,120,.5)","rgba(179,58,58,.75)"],borderWidth:2,borderColor:"#fff"}]},options:{responsive:true,maintainAspectRatio:false,cutout:"58%",plugins:{doughnutPct:{enabled:true,minPct:3},legend:{position:"bottom",labels:{font:{size:12},boxWidth:12,padding:10,generateLabels:function(chart){const ds=chart.data.datasets[0];const tot=ds.data.reduce((a,b)=>a+b,0)||1;return chart.data.labels.map((lbl,i)=>({text:lbl+" · "+fmtP(ds.data[i]/tot*100),fillStyle:ds.backgroundColor[i],fontColor:LEGCOL,strokeStyle:"#fff",lineWidth:1,hidden:false,index:i}));}}},tooltip:{callbacks:{label:c=>" "+c.label+": "+c.parsed+" ("+fmtP(c.parsed/(respTotal||1)*100)+")"}}}}});
 
@@ -3959,7 +4253,7 @@ function renderNPS25(M){
     const rowClass=nota[i]===100?"hl":"";
     nh+=`<tr class="${rowClass}"><td>${m}</td><td class='r'><b>${nota[i].toFixed(1)}%</b></td><td class='r'><span style="background:${z.bg};color:${z.color};border-radius:6px;padding:3px 10px;font-size:11px;font-weight:800;white-space:nowrap">${z.label}</span></td><td class='r'>${prom[i]}</td><td class='r'>${neut||0}</td><td class='r'>${det[i]||0}</td><td class='r'>${resp[i]}</td></tr>`;
   });
-  nh+="<tr style='background:rgba(213,229,216,.1)'><td><b>Total "+ctxLabel(M)+"</b></td><td class='r'><b>"+fmtP(notaMedia)+"</b></td><td class='r'><span style='background:"+zone.bg+";color:"+zone.color+";border-radius:6px;padding:3px 10px;font-size:11px;font-weight:800'>"+zone.label+"</span></td><td class='r'><b>"+promTotal+"</b></td><td class='r'><b>"+neutTotal+"</b></td><td class='r'><b>"+detTotal+"</b></td><td class='r'><b>"+respTotal+"</b></td></tr>";
+  nh+="<tr style='background:rgba(10,26,51,.07)'><td><b>Total "+ctxLabel(M)+"</b></td><td class='r'><b>"+fmtP(notaMedia)+"</b></td><td class='r'><span style='background:"+zone.bg+";color:"+zone.color+";border-radius:6px;padding:3px 10px;font-size:11px;font-weight:800'>"+zone.label+"</span></td><td class='r'><b>"+promTotal+"</b></td><td class='r'><b>"+neutTotal+"</b></td><td class='r'><b>"+detTotal+"</b></td><td class='r'><b>"+respTotal+"</b></td></tr>";
   document.getElementById("nps-tw").innerHTML=nh+"</tbody></table>";
   renderNpsRespostas("nps25-resp","topic-nps25-resp",M);
 }
@@ -4028,7 +4322,7 @@ function renderFinCharts(tid){
             const dcls=pp==null?'eq':(pp>=0?'up':'dn');
             const dstr=pp==null?'':((pp>=0?'▲ ':'▼ ')+Math.abs(pp).toFixed(1)+' p.p. vs 2025');
             const avg=`<div style="display:flex;gap:16px;align-items:baseline;flex-wrap:wrap"><span style="font-size:22px;font-weight:800;color:${mg.clr}">${a26!=null?a26.toFixed(1)+'%':'-'}</span>${a25!=null&&cmp?`<span class="ks">Méd. 2025: ${a25.toFixed(1)}%</span>`:''}${pp!=null&&cmp?`<span class="kdelta ${dcls}">${dstr}</span>`:''}</div>`;
-            return `<div class="cc" style="flex:0 0 auto"><div class="chart-header" style="align-items:baseline"><span class="chart-title">${mg.t}</span>${avg}</div><div style="position:relative;height:150px;width:100%"><canvas id="${mg.id}"></canvas></div></div>`;
+            return `<div class="cc" style="flex:0 0 auto"><div class="chart-header" style="align-items:baseline"><span class="chart-title">${mg.t}</span>${avg}</div><div style="position:relative;height:300px;width:100%"><canvas id="${mg.id}"></canvas></div></div>`;
           }).join('')
         + '</div>';
     }
@@ -4051,7 +4345,7 @@ function renderFinCharts(tid){
     const d26=ms.map(m=>{const i=D.M26.indexOf(m);return i>=0?(D.dre26[k]||[])[i]??null:null;});
     const d25=ms.map(m=>{const i25=D.M25.indexOf(m.replace("/26","/25"));return i25>=0?(D.dre25[k]||[])[i25]??null:null;});
     const v26=d26.reduce((a,v)=>a+(v||0),0),v25=d25.reduce((a,v)=>a+(v||0),0);
-    mkChart(id,{type:"bar",data:{labels:ms,datasets:[{label:"2026",data:d26,backgroundColor:"#0a1a33",borderRadius:4,borderColor:"#0a1a33"},...(on?[{label:"2025",data:d25,backgroundColor:"#ba7517",borderRadius:4,borderColor:"#ba7517"}]:[])]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>fmtRk(v)},grid:{color:"rgba(10,26,51,.06)"}},x:{grid:{display:false}}}}});
+    mkChart(id,{type:"bar",data:{labels:ms,datasets:[{label:"2026",data:d26,backgroundColor:"#1F7A5C",borderRadius:4,borderColor:"#1F7A5C"},...(on?[{label:"2025",data:d25,backgroundColor:"#C9D0D3",borderRadius:4,borderColor:"#C9D0D3"}]:[])]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>fmtRk(v)},grid:{color:"rgba(10,26,51,.06)"}},x:{grid:{display:false}}}}});
     if(on) document.getElementById("cs-"+cid).innerHTML=compSideHTML("2026",v26,"2025",v25,fmtRk);
   });
   const compHash=ms.join();
@@ -4101,8 +4395,8 @@ function renderHeat(){
     turnos.forEach(t=>{
       const h=map[d+"|"+t];
       const r=h?h.r:0, a=mx?0.08+0.92*(r/mx):0;
-      const txtC=a>0.45?"#0a1a33":"rgba(213,229,216,.9)";
-      html+=`<td style="background:rgba(143,214,171,${a.toFixed(2)});border-radius:5px;padding:9px 4px;text-align:center;min-width:52px" title="${d} · ${t}: ${h?fmtRk(h.r):'-'} · ${h?h.v+' vendas':''}"><div style="font-size:11px;font-weight:600;color:${txtC}">${r?Math.round(r/1000)+"k":"-"}</div></td>`;
+      const txtC=a>0.55?"#ffffff":"#0a1a33";
+      html+=`<td style="background:rgba(31,122,92,${a.toFixed(2)});border-radius:5px;padding:9px 4px;text-align:center;min-width:52px" title="${d} · ${t}: ${h?fmtRk(h.r):'-'} · ${h?h.v+' vendas':''}"><div style="font-size:11px;font-weight:600;color:${txtC}">${r?Math.round(r/1000)+"k":"-"}</div></td>`;
     });
     html+='</tr>';
   });
@@ -4118,7 +4412,7 @@ const VF_COR = {
   'Equipe':       'rgba(127,176,217,.85)',
   'Plantão':      'rgba(143,214,171,.85)',
   'Especialista': 'rgba(214,166,92,.85)',
-  'Não atribuído':'rgba(213,229,216,.22)'
+  'Não atribuído':'#C9D0D3'
 };
 const VF_ORDEM = ['Clínica','Equipe','Plantão','Especialista'];
 
@@ -4200,7 +4494,7 @@ function renderVetFat(){
           if(x.af) p.push(fmtN(x.af)+' atendimentos');
           if(x.tu!=null) p.push(fmtN(x.tu)+' tutores');
           return p.join(' · '); }}}},
-      scales:{x:{max:Math.max(1,...vets.map(x=>x.r))*1.25, ticks:{callback:v=>fmtRk(v)}, grid:{color:'rgba(213,229,216,.09)'}},
+      scales:{x:{max:Math.max(1,...vets.map(x=>x.r))*1.25, ticks:{callback:v=>fmtRk(v)}, grid:{color:'rgba(10,26,51,.07)'}},
               y:{grid:{display:false}, ticks:{font:{size:11}}}}}});
 
   /* Gráfico 2: os dois tickets lado a lado */
@@ -4213,7 +4507,7 @@ function renderVetFat(){
       plugins:{legend:{display:true, position:'bottom', labels:{boxWidth:10, boxHeight:10}},
         barValue:{enabled:true, color:LEGCOL, fontSize:10, fmt:v=>real(v).replace('R$ ','')},
         tooltip:{callbacks:{label:c=>c.dataset.label+': '+real(c.raw)}}},
-      scales:{y:{beginAtZero:true, max:tkMax*1.18, ticks:{callback:v=>realK(v)}, grid:{color:'rgba(213,229,216,.09)'}},
+      scales:{y:{beginAtZero:true, max:tkMax*1.18, ticks:{callback:v=>realK(v)}, grid:{color:'rgba(10,26,51,.07)'}},
               x:{grid:{display:false}}}}});
 
   /* Tabelas */
@@ -4225,29 +4519,17 @@ function renderVetFat(){
     `<td class="r">${x.tu?fmtN(x.tu):'-'}</td><td class="r">${x.af&&x.tu?dec(x.af/x.tu):'-'}</td>` +
     `<td class="r">${real(x.r)}</td><td class="r">${fmtP(pct(x.r))}</td>` +
     `<td class="r">${x.af?real(x.r/x.af):'-'}</td><td class="r">${x.tu?real(x.r/x.tu):'-'}</td></tr>`;
-  const SUB = 'font-weight:700;border-top:1px solid rgba(213,229,216,.25)';
+  const SUB = 'font-weight:700;border-top:1px solid #C9D0D3';
   const sec = t => `<tr class="vf-sec"><td colspan="9">${t}</td></tr>`;
 
-  let h = cab('Veterinária');
-  h += vets.map(x=>linha(x)).join('');
-  h += linha({n:'Veterinárias', ag:vAg, af:vAf, tu:vTu, r:vR}, SUB);
-  h += '</tbody></table>';
-  document.getElementById('vetfat-tw').innerHTML = h;
+  document.getElementById('vetfat-tw').innerHTML = vetVisual_(vets, {n:'Veterinárias', ag:vAg, af:vAf, tu:vTu, r:vR}, tot);
 
-  let g = cab('Profissional');
-  if(eqs.length){
-    g += sec('Equipes') + eqs.map(x=>linha(x)).join('');
-    g += linha({n:'Equipes', ag:soma(eqs,'ag'), af:eAf, tu:eTu, r:eR}, SUB);
-  }
-  if(esps.length){
-    g += sec('Especialistas') + esps.map(x=>linha(x)).join('');
-    g += linha({n:'Especialistas', ag:soma(esps,'ag'), af:soma(esps,'af'), tu:tutBloco('Especialistas', esps), r:soma(esps,'r')}, SUB);
-  }
-  g += sec('Fechamento com o faturamento');
-  g += linha({n:'Atribuído pela agenda (veterinárias + equipes + especialistas)', ag:agT, af:afT, tu:tutBloco('Atribuído pela agenda', prof), r:atr}, 'font-weight:700');
-  g += naL.map(x=>linha(x, 'opacity:.62')).join('');
-  g += linha({n:'Total do faturamento', ag:null, af:null, tu:null, r:tot}, SUB);
-  g += '</tbody></table>';
+  let g = '';
+  if(eqs.length) g += vetVisual_(eqs, {n:'Equipes', ag:soma(eqs,'ag'), af:eAf, tu:eTu, r:eR}, tot, 'Equipe');
+  if(esps.length) g += '<div class="vv-sec">Especialistas</div>' + vetVisual_(esps, {n:'Especialistas', ag:soma(esps,'ag'), af:soma(esps,'af'), tu:tutBloco('Especialistas', esps), r:soma(esps,'r')}, tot, 'Especialista');
+  const coresNA = ['#C9D0D3','#B7C0C4','#A6B0B5','#949FA5','#838F96','#727F87','#617078','#506069'];
+  g += fechamentoVisual_([{n:'Veterinárias', r:vR, c:'#1F7A5C'}, {n:'Equipes (Imagem e Bloco)', r:eR, c:'#3F598C'},
+       {n:'Especialistas', r:soma(esps,'r'), c:'#ba7517'}].concat(naL.map((x,i)=>({n:x.n, r:x.r, c:coresNA[i%coresNA.length]}))), tot);
   document.getElementById('vetfat-tw-eq').innerHTML = g;
 
   /* Leituras calculadas: veterinárias */
@@ -4315,7 +4597,7 @@ function setChartTheme(tid){
   if(!window.Chart) return;
   const dark = (TAB_THEME[tid]||'light')!=='light';
   Chart.defaults.color = dark ? 'rgba(228,240,232,.96)' : '#41504a';
-  Chart.defaults.borderColor = dark ? 'rgba(213,229,216,.12)' : 'rgba(10,26,51,.08)';
+  Chart.defaults.borderColor = dark ? 'rgba(10,26,51,.07)' : 'rgba(10,26,51,.08)';
   Chart.defaults.font.size = 12;
   if(Chart.defaults.plugins&&Chart.defaults.plugins.legend){
     Chart.defaults.plugins.legend.labels.color = dark ? 'rgba(228,240,232,.96)' : '#2a3833';
@@ -4330,8 +4612,8 @@ function setChartTheme(tid){
       return items[0].label + (uniq.length && uniq[0]!==undefined ? ' · '+uniq.join(', ') : '');
     };
   }
-  if(dark){ C26="#8fd6ab"; C25="rgba(213,229,216,.4)"; CMETA="#e3b569"; C25a="rgba(213,229,216,.35)"; }
-  else    { C26="#163834"; C25="#8fb6a3"; CMETA="#ba7517"; C25a="rgba(123,189,175,.55)"; }
+  if(dark){ C26="#1F7A5C"; C25="#C9D0D3"; CMETA="#ba7517"; C25a="#C9D0D3"; }
+  else    { C26="#1F7A5C"; C25="#C9D0D3"; CMETA="#ba7517"; C25a="rgba(201,208,211,.75)"; }
 }
 
 // ── Custos/despesas: realizado ACIMA do ritmo esperado é RUIM (cor invertida) ──
@@ -4463,7 +4745,7 @@ function renderTab(tid){
   // Reconstrói as seções de detalhe conforme o período selecionado, antes de desenhar
   aplicarDetalhePorPeriodo_(st(tid).months);
   avisoDetalhe_(tid);
-  if(tid==="resumo") renderResumo(tid);
+  if(tid==="resumo"){ renderResumo(tid); renderCascata(tid); renderMapaPoa('re-mapa'); }
   else if(tid==="dfc") renderDFC(tid);
   else if(tid==="fin") renderFinCharts(tid);
   else if(tid==="orc") renderOrcamento(tid);
@@ -4472,9 +4754,10 @@ function renderTab(tid){
   else if(tid==="novos") renderNovos(tid);
   else if(tid==="tut") renderTut(tid);
   else if(tid==="mix") renderMix(tid);
-  else if(tid==="rank") renderRank();
+  else if(tid==="rank"){ renderRank(); renderMapaPoa('rank-mapa'); }
   else if(tid==="vet") renderVet(tid);
   else if(tid==="nps") renderNPS();
+  try{ realcarTabelas_(document.getElementById('tab-'+tid)); sparkKpis_(tid); }catch(e){ console.warn(e); }
 }
 
 function rebuildAll(){
@@ -4872,6 +5155,9 @@ async function boot(){
     const dadosAoVivo = await buscarDadosAoVivo_();
     D = dadosAoVivo;
     resolverPeriodPresets_();
+    // Mês do fechamento no topo: o último mês com comercial lançado na planilha.
+    const hd = document.getElementById("heroDate");
+    if(hd && D.M26 && D.M26.length) hd.textContent = D.M26[D.M26.length-1];
     console.log("Dashboard: dados ao vivo carregados da Planilha Oficial.");
     if(loading) loading.style.display = "none";
     if(errorBox) errorBox.style.display = "none";
@@ -4896,6 +5182,395 @@ function tentarDeNovo(){
   if(loading) loading.style.display = "flex";
   boot();
 }
+</script>
+<script>
+const POA_GEO = {"meta":{"w":1000.0,"h":1356.5,"lon0":-51.299773779877086,"lat0":-29.930786090250994,"kx":0.8655887417688121,"sx":4006.4864455380075},"b":[{"k":"abertadosmorros","n":"Aberta dos Morros","d":"M351.3,965.1L378.1,911.9L379.6,903.7L375.7,860.4L331.4,867.2L317.2,881.2L311.4,881.2L308.9,898.4L317.9,905.9L323.4,934.1L317.8,951.5L341.2,948.0L338.3,964.1Z","c":[347.4,915.9]},{"k":"agronomia","n":"Agronomia","d":"M613.6,585.4L650.8,598.6L661.1,590.0L646.8,571.9L648.0,569.2L638.4,567.6L633.5,569.3L630.2,548.4L623.0,545.0L621.9,524.2L629.8,525.9L630.4,522.1L626.6,518.0L629.4,505.8L623.3,504.0L623.2,499.3L602.9,491.5L567.5,493.6L562.5,533.9L559.5,539.2L554.3,539.4L544.7,545.8L544.2,550.4L526.4,544.8L522.1,541.1L518.7,533.6L513.7,540.6L513.6,550.2L523.7,579.6L495.2,586.9L511.6,648.6L523.8,641.7L526.8,648.1L530.4,646.4L557.1,617.4L566.1,616.0L565.5,608.5L563.3,605.2L568.5,597.5L565.7,595.3L565.8,589.4L561.7,583.8L565.5,579.8L571.6,577.8L592.6,585.4Z","c":[584.1,570.0]},{"k":"anchieta","n":"Anchieta","d":"M501.4,145.5L499.4,136.8L497.6,135.7L490.3,137.1L486.4,144.6L483.1,146.6L469.6,140.1L462.2,147.2L455.3,145.4L427.9,148.7L427.6,158.8L409.8,226.3L387.1,256.2L390.3,258.4L391.4,261.3L389.3,263.9L392.4,268.2L386.6,281.1L389.7,287.8L398.3,290.3L443.5,290.1L444.3,265.7L447.4,262.1L476.3,262.8L500.8,258.8L501.1,264.6L503.5,264.4L499.7,165.4Z","c":[457.0,213.1]},{"k":"arquipelago","n":"Arquipélago","d":"M31.0,511.9L37.7,512.9L36.4,516.2L38.6,519.1L45.7,518.5L46.8,513.1L48.5,518.7L44.7,530.8L40.2,533.1L35.9,531.2L34.4,533.1L36.0,535.2L31.1,535.5L31.1,537.1L27.1,533.9L31.3,528.2ZM96.6,512.5L100.6,513.1L99.8,515.5ZM97.2,509.0L98.8,509.9L99.5,511.6L96.6,511.3ZM22.8,503.8L24.9,505.1L24.2,507.8L26.0,510.5L24.6,511.5ZM99.9,507.5L97.2,507.5L98.7,505.0ZM19.0,498.3L22.0,501.8L22.1,502.7L18.9,500.1ZM155.8,455.7L156.4,458.9L153.8,459.6L148.7,470.1L146.1,469.4L141.7,472.6L129.1,491.9L114.1,499.9L115.3,506.5L109.3,506.5L110.3,505.9L110.2,504.8L107.1,506.6L105.2,504.0L102.7,506.8L98.3,503.4L99.9,496.7L118.7,491.8L124.8,481.2L129.5,478.1L131.2,472.3L128.7,471.4L130.4,469.7L143.5,462.4L148.8,456.6ZM93.4,41.1L106.9,36.6L106.6,41.1L110.1,44.8L135.3,41.7L149.2,46.6L162.5,55.4L201.4,92.8L217.2,116.7L218.3,123.7L207.3,107.0L201.0,100.8L189.1,96.3L172.8,94.4L132.4,101.9L97.2,102.3L67.3,107.0L49.8,112.6L40.5,120.7L28.6,125.8L13.0,125.2L7.0,120.0L1.3,104.2L0.3,86.0L24.9,84.6L46.6,79.7L76.7,59.7ZM94.3,29.9L73.7,46.6L68.0,48.3L79.7,36.2ZM126.0,0.1L126.8,4.1L117.4,6.4L100.8,4.0L112.3,0.6ZM131.6,326.3L142.1,335.1L149.8,349.4L165.6,391.2L169.1,394.8L168.0,396.3L169.5,399.0L161.9,401.1L161.4,403.9L171.4,400.6L172.3,402.3L167.8,425.1L160.7,446.0L151.0,455.4L146.5,455.7L146.5,452.4L143.0,460.6L134.7,466.3L130.5,465.5L133.3,460.6L130.6,459.9L131.0,456.4L128.1,456.2L129.6,452.6L127.5,447.3L130.3,443.5L130.4,440.0L128.6,438.7L133.6,433.9L138.5,423.4L140.2,412.7L136.8,411.9L128.4,416.4L124.2,415.9L121.1,419.5L112.0,419.6L109.6,416.4L104.2,418.0L101.6,420.9L101.5,428.8L96.8,432.0L92.0,428.9L90.0,423.0L94.6,413.7L107.8,404.5L114.1,393.1L120.5,372.6L125.7,332.9L129.5,326.6ZM258.0,325.0L258.5,339.7L253.9,352.5L251.4,352.7L251.5,348.2L248.2,344.7L237.6,348.1L244.5,335.4ZM214.9,292.1L226.7,296.2L222.7,299.6L218.9,308.0L204.7,305.2L195.6,305.9L192.2,307.8L189.8,314.4L190.6,320.0L207.3,330.8L209.4,336.7L212.1,338.3L211.5,341.4L215.0,346.1L210.7,359.8L206.9,362.1L207.3,366.2L204.2,366.4L205.7,364.5L202.9,360.9L197.7,365.5L194.5,365.7L192.1,363.9L193.1,359.9L191.9,361.2L189.2,358.6L188.0,353.1L178.0,354.4L175.7,361.6L181.2,369.8L178.4,373.1L178.5,376.7L175.2,376.7L171.1,373.1L163.9,360.0L162.9,344.9L159.8,335.3L138.0,313.0L135.0,303.0L138.9,302.2L161.7,313.0L171.5,313.2L182.6,308.9L201.1,295.7ZM228.9,310.6L229.4,313.0L228.4,321.5L227.7,321.9L226.3,316.4ZM227.8,296.9L230.1,302.0L227.8,303.9L226.8,298.7ZM282.0,221.8L290.3,230.6L308.1,241.9L310.6,255.9L308.6,264.0L306.4,264.8L305.3,276.8L293.7,299.1L290.1,309.1L290.8,312.0L286.8,319.0L288.3,318.9L287.5,321.8L268.3,344.3L274.5,331.5L271.9,326.1L279.7,302.4L278.8,298.9L281.0,289.3L276.9,289.4L272.8,304.8L270.5,306.3L272.4,276.1L269.3,250.3L270.3,246.6L275.7,247.7L275.9,245.2L270.6,243.9L278.1,221.1ZM135.8,109.0L156.4,105.6L160.8,112.3L167.0,115.0L210.9,125.1L214.8,130.2L219.1,147.3L218.7,171.2L215.6,194.7L213.9,196.8L205.9,195.2L203.7,192.1L202.3,180.9L203.2,156.7L200.9,151.9L193.9,148.5L190.2,151.3L186.5,162.9L180.2,173.0L174.5,177.2L171.6,182.4L166.5,184.4L157.0,184.2L151.4,180.9L130.5,179.7L121.8,175.2L114.2,174.1L119.2,176.1L121.5,182.1L121.6,180.3L123.5,180.3L129.5,183.8L136.5,182.9L138.6,185.4L145.7,184.1L165.1,187.1L187.4,180.5L195.9,186.0L199.2,196.2L209.1,204.8L209.0,227.3L200.5,230.9L199.6,229.5L196.3,232.4L196.2,230.3L191.8,234.7L182.3,233.7L176.2,236.4L173.4,242.1L174.7,242.8L173.8,246.2L171.6,247.3L173.4,248.6L171.7,262.0L172.9,268.6L178.9,275.2L180.6,280.1L185.0,279.2L186.2,275.2L190.5,271.5L205.2,271.5L218.3,282.2L223.3,289.6L202.1,291.5L181.3,306.8L170.2,310.4L147.9,303.8L135.5,292.5L121.8,271.4L105.4,226.8L86.7,207.8L76.0,192.1L71.4,183.9L66.9,168.8L58.1,152.7L33.4,134.2L46.9,121.8L68.6,111.9ZM311.1,135.9L316.9,136.3L325.6,142.8L332.0,155.7L337.5,160.3L326.4,193.5L321.9,195.7L321.7,201.0L316.1,206.8L318.5,221.7L317.4,225.7L305.8,214.0L300.7,201.1L296.7,186.1L296.6,178.5L294.4,177.0L295.8,172.9L293.7,167.7L295.8,162.2L294.4,153.4L290.5,150.8L285.0,151.8L286.9,145.8L292.7,140.9ZM276.6,171.0L280.2,174.6L280.2,176.6ZM166.8,17.3L187.0,18.5L208.4,26.6L226.4,44.6L235.7,59.7L241.0,74.8L243.1,96.5L238.8,129.2L240.1,142.5L244.0,153.7L263.5,189.8L267.6,203.7L268.6,216.6L263.0,255.1L265.8,267.8L266.3,283.8L258.9,307.1L250.7,318.3L248.5,319.1L247.2,318.5L253.8,307.5L260.6,286.1L261.8,275.7L257.6,262.0L247.1,257.1L243.7,258.1L239.9,263.1L237.2,273.2L237.8,279.7L235.1,280.3L231.3,278.4L228.2,273.3L229.2,263.9L224.5,261.1L226.2,252.1L224.5,249.3L228.0,238.3L228.8,226.5L226.6,198.3L227.7,160.5L220.2,127.0L219.7,117.7L217.3,112.8L200.9,89.9L158.2,50.2L135.0,40.1L111.6,42.8L108.5,40.6L109.7,32.7L120.5,26.6L145.8,19.5ZM260.5,122.6L264.3,132.3L272.9,144.7L278.0,162.2L260.4,134.6L256.9,120.9ZM172.0,98.5L190.8,100.7L200.4,104.5L207.1,111.5L212.7,124.1L205.1,120.5L165.5,112.6L161.0,110.0L157.0,103.6L162.7,99.9Z","c":[115.3,81.0]},{"k":"auxiliadora","n":"Auxiliadora","d":"M402.8,372.6L393.8,356.4L392.8,346.9L354.1,349.1L357.9,376.8L392.8,372.9L397.6,374.9Z","c":[376.7,362.2]},{"k":"azenha","n":"Azenha","d":"M316.6,483.3L289.2,442.3L273.7,452.7L281.9,464.7L283.1,506.8L287.9,516.0L299.4,509.8L305.9,520.3L305.5,524.8L311.7,516.1L317.1,513.2L311.3,505.8L305.1,491.8L308.3,492.1L308.6,488.4L314.7,488.9Z","c":[299.3,483.6]},{"k":"belavista","n":"Bela Vista","d":"M412.2,395.4L409.0,386.8L397.2,391.6L397.4,394.3L391.4,394.7L391.8,399.8L382.2,402.7L382.2,399.7L370.3,400.2L370.4,395.5L365.0,395.4L364.9,392.2L362.4,392.5L360.3,394.6L360.3,433.4L381.0,431.1L388.5,427.5L396.1,418.8L404.6,399.6Z","c":[380.0,410.1]},{"k":"belemnovo","n":"Belém Novo","d":"M487.1,1035.5L458.1,1009.7L449.3,1021.0L432.6,1011.8L433.9,1020.6L418.1,1019.4L417.4,1014.9L407.9,1016.7L408.6,1021.6L383.5,1042.4L377.9,1038.3L364.6,1050.6L365.8,1053.2L356.2,1059.6L358.7,1062.1L357.7,1066.2L359.3,1065.3L364.0,1070.3L363.9,1073.7L367.2,1077.1L365.1,1079.7L363.3,1103.9L360.5,1110.4L355.6,1110.5L353.1,1114.3L347.3,1115.6L346.0,1119.2L354.7,1128.8L366.1,1133.0L377.2,1129.0L380.3,1129.8L382.8,1125.5L388.4,1122.2L388.9,1124.2L391.9,1124.6L391.9,1129.4L393.2,1125.5L406.4,1129.5L415.3,1137.4L414.9,1139.3L420.7,1147.3L422.9,1156.8L419.9,1167.0L422.4,1172.0L419.5,1174.7L418.0,1184.9L416.2,1185.2L412.7,1192.0L415.2,1192.3L413.1,1198.0L411.1,1200.0L412.1,1197.9L411.7,1196.8L411.2,1196.8L406.6,1207.0L401.7,1211.7L391.2,1209.8L380.3,1213.7L378.2,1211.7L375.8,1213.9L376.2,1216.6L371.3,1217.9L373.5,1219.6L370.9,1223.2L372.4,1224.6L367.9,1227.2L373.3,1234.8L377.0,1236.1L381.9,1226.6L385.8,1224.8L385.9,1222.2L400.3,1219.6L418.9,1220.8L429.3,1229.8L444.9,1232.9L447.8,1235.2L452.2,1230.2L455.3,1229.9L452.7,1229.3L454.3,1228.9L453.6,1226.3L457.0,1228.9L459.9,1227.6L464.3,1196.3L486.3,1164.9L495.8,1155.9L508.4,1131.4L478.8,1129.8L479.3,1123.5L485.5,1115.3L483.5,1110.4L485.0,1100.7L482.2,1093.3L485.1,1083.4L479.2,1075.2L474.9,1061.5L476.9,1048.8L480.6,1046.4Z","c":[434.3,1123.1]},{"k":"belemvelho","n":"Belém Velho","d":"M505.6,681.2L456.0,684.0L449.3,680.4L446.3,675.8L441.7,678.3L438.9,674.1L430.4,669.2L426.1,669.8L422.3,664.7L397.3,733.6L400.6,748.2L383.6,752.0L373.7,751.5L366.9,766.8L374.5,769.4L395.0,786.5L410.4,789.7L426.3,805.4L430.3,812.8L428.3,790.7L430.4,786.3L438.1,781.1L437.6,776.4L447.6,778.8L456.6,777.5L469.9,779.2L478.0,775.5L493.1,757.9L498.1,761.0L503.9,759.1L511.0,761.1L519.8,752.8L528.6,748.9L522.9,690.9L512.3,682.9Z","c":[463.4,740.9]},{"k":"boavista","n":"Boa Vista","d":"M473.5,389.7L470.8,356.7L459.5,362.6L445.9,365.0L444.5,351.9L431.6,351.3L399.5,365.2L412.2,395.4L437.4,387.4L451.3,390.4Z","c":[438.1,373.2]},{"k":"boavistadosul","n":"Boa Vista do Sul","d":"M470.7,1325.7L473.4,1329.9L476.5,1327.7L476.1,1337.3L467.0,1343.8L461.1,1339.3L452.2,1337.0L449.2,1333.6L451.0,1330.5L468.7,1328.6ZM635.8,1093.5L668.6,1137.0L688.9,1153.4L670.6,1157.9L648.0,1158.3L643.4,1203.8L623.8,1216.5L626.2,1262.3L622.0,1261.7L616.1,1265.2L613.9,1263.6L610.1,1271.7L601.8,1267.8L597.2,1269.0L583.6,1279.2L581.6,1283.7L577.8,1281.2L580.6,1284.6L577.5,1284.6L576.3,1287.1L577.6,1288.3L577.6,1290.1L575.2,1289.7L577.3,1291.8L575.3,1292.8L576.2,1296.8L573.3,1302.4L570.5,1305.0L567.0,1304.6L571.3,1307.7L565.0,1317.4L563.7,1332.1L562.6,1334.9L560.7,1334.0L563.5,1337.1L563.3,1343.5L565.1,1346.7L573.0,1349.8L572.1,1354.2L575.8,1356.2L552.2,1351.3L544.2,1341.0L519.6,1332.5L485.8,1326.4L495.3,1322.4L495.3,1319.0L493.3,1319.5L496.6,1317.5L501.8,1303.1L501.1,1299.9L502.9,1298.3L501.6,1296.2L504.0,1290.1L502.9,1285.0L504.6,1279.6L501.9,1273.1L510.9,1272.5L514.3,1261.6L510.0,1252.8L510.5,1249.6L502.8,1241.9L489.6,1234.5L486.0,1235.4L475.3,1231.1L475.8,1228.8L470.9,1227.8L471.1,1225.6L470.0,1228.6L470.0,1226.2L467.7,1227.8L466.0,1224.8L462.8,1226.6L460.9,1225.0L460.0,1227.7L460.1,1222.7L464.3,1196.3L486.3,1164.9L495.8,1155.9L508.4,1131.4L513.8,1130.0L523.7,1123.0L533.2,1120.5L540.6,1101.3L540.4,1096.6L568.2,1101.4L599.6,1073.7Z","c":[543.8,1214.9]},{"k":"bomfim","n":"Bom Fim","d":"M317.1,425.3L316.6,398.4L278.6,399.8L274.8,406.8L292.7,411.6Z","c":[305.5,412.4]},{"k":"bomjesus","n":"Bom Jesus","d":"M476.3,437.4L448.9,441.1L444.1,436.4L442.1,461.7L463.7,463.5L462.6,469.2L467.8,467.3L469.6,472.6L467.0,473.6L469.1,486.1L486.2,486.1L487.4,481.4L506.3,480.8L506.5,484.1L521.0,482.7L519.1,478.8L517.8,455.6L519.6,444.3L489.9,441.3Z","c":[480.2,461.0]},{"k":"camaqua","n":"Camaquã","d":"M202.6,742.6L237.1,727.2L235.2,723.0L232.8,723.9L232.1,721.9L236.9,719.2L229.4,701.3L232.6,700.0L221.6,670.5L189.7,679.6L191.2,689.4L182.7,691.8Z","c":[210.2,707.2]},{"k":"camponovo","n":"Campo Novo","d":"M392.1,821.4L381.4,807.9L358.8,798.2L345.5,788.8L339.2,787.9L339.7,792.0L335.3,795.7L322.4,801.9L311.1,799.4L305.3,800.7L299.6,807.2L300.4,819.7L308.3,816.4L320.7,816.9L322.6,822.5L313.8,848.5L324.7,853.4L319.1,854.7L313.0,865.4L319.8,868.2L330.3,869.4L331.4,867.2L375.7,860.4Z","c":[355.0,828.1]},{"k":"cascata","n":"Cascata","d":"M472.9,628.0L451.0,630.2L405.9,596.0L394.8,617.9L396.2,627.2L399.7,628.6L398.2,632.3L370.7,654.9L378.2,683.9L391.1,684.5L400.8,674.5L422.3,664.7L426.1,669.8L430.4,669.2L438.9,674.1L441.7,678.3L446.3,675.8L449.3,680.4L456.0,684.0L505.6,681.2L507.3,672.9L506.1,665.0L511.7,658.2L511.6,648.6Z","c":[442.3,640.3]},{"k":"cavalhada","n":"Cavalhada","d":"M256.3,658.2L223.7,646.9L219.0,656.1L215.3,658.2L219.1,671.2L221.6,670.5L232.6,700.0L229.4,701.3L236.9,719.2L232.1,721.9L232.8,723.9L235.2,723.0L237.1,727.2L225.5,732.8L234.0,743.5L231.7,752.2L232.7,758.4L238.3,764.7L244.5,783.3L256.7,776.3L264.0,775.1L267.7,782.0L264.3,794.3L265.2,802.9L283.5,805.0L283.3,807.0L299.9,805.7L303.7,802.2L300.5,795.4L299.9,784.8L276.6,785.6L275.9,778.2L272.5,770.2L262.7,758.9L260.4,745.2L254.7,733.8L252.6,720.4L260.2,715.5L275.8,717.1L280.0,719.7L269.4,707.2L264.3,685.9L258.4,677.9L257.8,673.0L260.3,665.2Z","c":[245.2,726.9]},{"k":"celaparicioborges","n":"Cel. Aparicio Borges","d":"M452.5,588.3L446.3,590.6L447.3,587.1L443.6,580.4L434.5,580.0L434.6,573.9L433.5,575.5L412.3,560.0L418.6,553.7L414.2,551.4L415.7,546.3L393.6,535.5L390.9,546.9L383.5,559.4L379.2,564.1L370.3,566.4L375.6,574.8L390.3,571.6L391.3,575.5L393.9,574.9L395.3,580.5L405.9,596.0L451.0,630.2L472.9,628.0L471.0,601.5L462.1,589.3Z","c":[421.1,582.9]},{"k":"centrohistorico","n":"Centro Histórico","d":"M278.5,400.1L280.4,378.7L279.0,375.8L283.2,369.6L283.9,362.0L280.2,360.8L276.4,364.3L273.4,360.8L271.8,362.5L273.2,368.5L270.2,370.2L268.8,365.5L264.1,368.1L264.2,373.5L261.0,375.2L260.9,370.8L256.8,373.1L256.9,377.6L254.8,378.6L254.6,375.1L251.7,376.7L251.8,380.2L249.7,380.2L249.6,377.9L203.8,403.8L204.6,409.1L200.9,409.3L203.0,412.9L201.5,416.8L198.3,417.9L203.9,419.1L204.7,422.6L208.8,425.5L237.8,427.4L245.2,432.0L250.0,432.0L262.0,419.1L274.3,414.5L271.1,413.4Z","c":[247.8,396.4]},{"k":"chapeudosol","n":"Chapéu do Sol","d":"M543.9,992.2L505.7,950.0L501.3,941.7L499.4,932.3L490.9,926.5L485.2,935.3L462.3,943.8L459.0,961.7L451.6,967.1L424.7,954.3L413.2,956.5L415.8,963.8L428.0,978.9L432.1,1011.9L449.3,1021.0L458.1,1009.7L487.1,1035.5L493.8,1025.8L515.9,1024.7L532.6,1014.4L551.9,1011.5Z","c":[481.1,981.0]},{"k":"chacaradaspedras","n":"Chácara Das Pedras","d":"M489.3,391.3L464.5,390.0L460.8,419.1L457.9,428.5L455.6,430.4L457.5,432.8L453.0,436.5L452.4,441.4L474.6,437.4L486.7,440.5L489.0,437.4L491.6,428.8L485.9,406.3L490.0,398.0Z","c":[474.2,415.2]},{"k":"cidadebaixa","n":"Cidade Baixa","d":"M289.2,442.3L272.2,416.5L262.2,419.0L252.3,430.6L247.6,432.4L246.9,438.8L249.7,450.1L273.5,453.3Z","c":[265.8,435.1]},{"k":"costaesilva","n":"Costa e Silva","d":"M658.7,285.9L639.8,279.7L632.1,308.3L623.6,307.2L624.2,299.1L596.9,296.2L593.7,323.8L607.7,327.4L613.4,332.9L621.1,336.4L637.0,339.5L650.2,338.3L652.1,311.0L657.2,306.8Z","c":[625.1,309.2]},{"k":"cristal","n":"Cristal","d":"M199.3,570.0L194.7,575.4L190.7,585.3L178.4,591.4L178.4,594.2L175.1,596.9L175.7,601.9L170.7,602.5L178.0,603.7L179.2,608.6L171.7,647.3L169.2,648.6L164.7,654.1L169.6,648.6L172.7,648.6L171.4,654.1L166.1,659.4L175.2,682.1L177.8,677.5L178.5,667.4L186.5,668.4L189.7,679.6L219.1,671.2L215.5,657.5L219.0,656.1L223.7,646.9L235.8,651.0L240.9,640.2L255.8,634.2L243.5,618.2L234.4,616.3L233.8,613.1L238.3,609.2L227.7,602.4L228.7,600.1L224.5,588.5L208.5,582.8Z","c":[213.3,626.0]},{"k":"cristoredentor","n":"Cristo Redentor","d":"M519.3,319.4L504.9,319.0L503.1,303.8L505.9,301.6L505.7,297.6L502.5,297.6L502.6,293.7L487.6,293.8L483.9,296.7L476.9,294.5L472.5,299.3L477.6,321.3L481.0,349.8L518.5,345.4Z","c":[498.5,322.6]},{"k":"espiritosanto","n":"Espírito Santo","d":"M283.2,847.5L257.7,866.8L256.0,877.4L259.0,881.5L258.6,887.8L266.9,890.2L275.1,886.9L278.8,887.9L277.8,890.6L308.9,898.4L311.4,881.2L317.2,881.2L330.7,869.3L313.3,866.2Z","c":[291.5,872.9]},{"k":"extrema","n":"Extrema","d":"M845.4,1194.5L858.9,1197.7L861.3,1193.4L865.2,1192.0L873.6,1179.6L873.8,1173.8L882.7,1167.1L886.7,1167.3L893.7,1159.7L893.4,1154.9L895.6,1151.2L900.3,1150.0L905.5,1153.9L914.8,1149.9L916.8,1151.5L926.8,1149.1L931.6,1145.2L933.7,1139.9L943.3,1133.5L949.9,1125.0L950.0,1120.9L953.5,1115.7L957.5,1115.1L966.1,1106.4L974.8,1101.8L974.5,1097.5L982.4,1095.5L985.5,1083.6L996.6,1074.9L1000.0,1062.9L894.3,1015.6L889.8,1016.2L888.2,1019.3L878.7,1025.9L868.3,1025.7L861.4,1034.2L853.6,1036.2L846.1,1043.5L729.7,1063.3L723.1,1083.6L724.7,1107.5L721.3,1121.4L725.8,1122.3L742.9,1114.9L735.8,1166.2L765.6,1172.4L816.0,1196.5L830.9,1206.3Z","c":[842.8,1111.0]},{"k":"farrapos","n":"Farrapos","d":"M382.9,152.9L358.0,157.0L346.2,164.7L341.7,170.0L335.7,183.0L333.5,195.3L335.2,203.4L333.7,204.3L336.8,206.0L336.9,212.6L329.3,229.3L344.7,231.4L354.6,235.7L360.3,245.6L383.4,162.4Z","c":[353.7,199.1]},{"k":"farroupilha","n":"Farroupilha","d":"M314.9,424.7L292.7,411.6L274.8,406.8L271.1,413.4L274.3,414.5L272.2,416.5L289.2,442.3Z","c":[295.9,424.5]},{"k":"floresta","n":"Floresta","d":"M357.3,342.3L337.3,334.1L336.9,332.2L327.2,334.1L326.6,331.2L307.4,326.9L309.1,322.4L301.5,318.8L291.0,342.0L277.6,356.3L280.2,360.8L283.9,362.0L283.2,369.6L279.0,375.8L280.4,378.7L278.4,389.2L291.9,388.1L309.8,373.1L327.3,351.0L354.1,349.1Z","c":[302.3,354.1]},{"k":"gloria","n":"Glória","d":"M370.3,566.4L347.0,571.5L339.5,553.4L328.6,553.8L329.9,557.5L321.3,559.0L327.5,574.6L330.8,572.6L333.0,576.4L326.8,581.2L323.1,588.5L337.4,595.9L354.2,608.4L352.9,614.3L343.4,618.5L350.6,622.8L358.0,639.4L370.7,654.9L398.2,632.3L399.7,628.6L396.2,627.2L394.8,617.9L405.9,596.0L395.3,580.5L393.9,574.9L391.3,575.5L390.3,571.6L375.6,574.8Z","c":[375.3,603.6]},{"k":"guaruja","n":"Guarujá","d":"M308.9,898.4L277.8,890.6L278.8,887.9L275.1,886.9L266.9,890.2L258.6,887.8L251.6,913.6L267.7,916.6L269.1,921.0L274.7,922.8L282.3,930.7L323.4,934.1L317.9,905.9Z","c":[285.7,910.5]},{"k":"higienopolis","n":"Higienópolis","d":"M422.0,355.9L419.5,320.5L413.1,321.0L413.2,323.4L396.3,324.5L373.9,334.1L374.3,348.2L392.8,346.9L393.8,356.4L399.5,365.2Z","c":[397.4,341.9]},{"k":"humaita","n":"Humaitá","d":"M427.9,148.7L403.2,153.9L393.5,151.5L382.9,152.6L383.4,162.4L361.1,243.8L358.5,252.2L351.8,250.3L347.6,266.2L354.7,265.8L353.6,269.0L379.1,263.7L408.1,230.1L427.6,158.8Z","c":[392.2,209.0]},{"k":"hipica","n":"Hípica","d":"M436.1,823.9L423.5,826.4L416.3,830.6L402.1,830.5L393.2,824.9L392.1,821.4L375.7,860.4L379.6,903.7L378.1,911.9L351.3,965.1L373.4,968.1L401.9,956.4L412.8,956.7L423.6,954.1L451.3,967.2L458.7,962.2L462.3,943.8L485.0,935.4L489.6,930.8L490.9,926.5L486.1,923.3L479.8,911.0L481.2,905.5L480.2,871.1L475.4,855.1L461.9,843.4L459.2,835.6L454.3,830.3L448.3,827.3L442.0,827.6Z","c":[429.9,894.8]},{"k":"independencia","n":"Independência","d":"M316.6,398.4L309.8,373.1L291.9,388.1L278.4,389.2L278.6,399.8Z","c":[304.3,385.8]},{"k":"ipanema","n":"Ipanema","d":"M213.6,800.0L204.3,806.5L225.8,817.2L234.6,823.9L236.7,829.0L238.0,827.3L247.7,836.5L250.6,841.9L249.3,844.7L252.3,847.3L252.3,848.3L251.2,848.8L250.8,849.3L250.7,849.8L252.2,848.8L251.1,850.5L254.4,851.8L257.0,857.9L257.6,866.5L283.2,847.5L313.0,865.4L319.1,854.7L324.8,854.0L313.8,848.5L322.7,822.8L320.7,816.9L308.3,816.4L300.4,819.7L299.9,805.7L283.3,807.0L283.5,805.0L265.2,802.9L264.3,794.3L267.7,782.0L262.9,774.2L253.3,777.9L230.1,793.1L220.9,803.3Z","c":[276.2,820.5]},{"k":"jardimbotanico","n":"Jardim Botânico","d":"M441.4,468.0L420.9,468.5L419.0,465.5L402.7,463.6L404.8,471.4L399.7,480.3L380.5,473.6L379.0,477.5L368.6,476.4L368.0,479.4L362.9,479.3L373.7,493.7L406.2,512.2L416.2,513.7L442.7,501.5L453.0,500.7L452.3,493.8L440.7,476.0Z","c":[408.5,488.8]},{"k":"jardimcarvalho","n":"Jardim Carvalho","d":"M563.9,449.3L548.0,453.7L528.3,445.5L519.6,444.3L517.8,455.6L519.1,478.8L521.0,482.7L506.5,484.1L506.3,480.8L486.5,482.2L486.9,501.3L510.2,513.2L520.4,538.1L526.4,544.8L544.2,550.4L544.7,545.8L554.3,539.4L559.5,539.2L562.5,533.9L567.5,493.6L555.6,478.2L557.3,467.8L567.6,459.4Z","c":[527.0,496.6]},{"k":"jardimdosalso","n":"Jardim do Salso","d":"M486.2,486.1L469.1,486.1L467.0,473.6L469.6,472.6L467.8,467.3L462.6,469.2L463.7,463.5L442.1,461.7L440.6,475.7L452.3,493.8L453.0,500.7L486.9,501.3Z","c":[455.4,481.6]},{"k":"jardimeuropa","n":"Jardim Europa","d":"M479.5,358.8L471.2,359.8L473.5,389.7L487.2,390.2L500.3,399.4L504.8,390.0L509.6,386.7L509.1,382.8L505.3,382.3L502.7,361.2L495.2,362.9L479.9,362.0Z","c":[489.1,378.7]},{"k":"jardimfloresta","n":"Jardim Floresta","d":"M502.6,293.7L500.8,258.8L470.7,262.6L475.5,292.5L483.9,296.7L487.6,293.8Z","c":[487.5,276.3]},{"k":"jardimisabel","n":"Jardim Isabel","d":"M240.4,771.8L235.9,768.5L204.0,776.5L206.6,783.8L198.7,787.0L213.6,800.0L220.9,803.3L230.1,793.1L245.1,783.4Z","c":[220.8,786.2]},{"k":"jardimitu","n":"Jardim Itu","d":"M586.0,322.4L573.9,317.2L561.4,319.0L550.0,316.0L543.6,317.1L541.8,338.4L545.9,343.1L542.5,349.6L540.6,349.7L541.8,355.5L539.0,355.7L536.8,384.1L531.9,384.1L532.1,386.8L538.2,386.8L541.4,389.4L541.4,387.7L558.3,387.7L556.7,396.1L571.7,401.1L573.4,398.9L577.4,398.7L583.2,383.7Z","c":[561.4,358.9]},{"k":"jardimleopoldina","n":"Jardim Leopoldina","d":"M650.2,338.3L637.0,339.5L626.3,337.4L622.9,380.5L643.1,382.3L643.2,380.7L646.1,381.0L646.8,371.5L658.0,372.4L657.2,383.7L662.2,384.2L662.5,381.3L665.2,381.6L668.8,342.7Z","c":[645.7,360.7]},{"k":"jardimlindoia","n":"Jardim Lindóia","d":"M522.7,319.5L524.7,294.9L528.9,294.2L527.0,269.2L501.2,269.9L502.5,297.6L505.7,297.6L505.9,301.6L503.1,303.8L504.9,319.0Z","c":[514.7,294.5]},{"k":"jardimsabara","n":"Jardim Sabará","d":"M576.3,399.9L573.4,398.9L571.7,401.1L556.7,396.1L558.3,387.7L541.4,387.7L541.4,389.4L538.2,386.8L529.3,386.8L520.3,444.5L527.9,445.3L548.3,453.7L568.8,447.9L571.3,408.8Z","c":[547.1,420.4]},{"k":"jardimsaopedro","n":"Jardim São Pedro","d":"M470.7,262.6L447.4,262.1L444.3,265.7L443.5,290.1L454.6,288.6L457.8,308.1L460.8,307.9L463.4,324.2L476.9,321.4L472.4,300.1L475.2,295.4L479.2,294.4L474.8,291.6L475.3,284.1Z","c":[466.2,293.3]},{"k":"lageado","n":"Lageado","d":"M732.6,980.3L644.1,926.3L614.8,958.4L543.4,953.8L545.4,964.3L552.9,980.6L535.6,982.8L543.9,992.2L551.9,1011.5L532.6,1014.4L515.9,1024.7L493.3,1026.0L480.6,1046.4L476.9,1048.8L475.1,1064.2L479.4,1075.7L485.1,1083.4L482.2,1093.3L485.0,1100.7L483.5,1110.4L485.5,1115.3L479.3,1123.5L478.8,1129.8L505.6,1131.6L513.8,1130.0L523.3,1123.1L533.2,1120.5L540.6,1101.3L540.4,1096.6L568.2,1101.4L599.6,1073.7L621.5,1087.0L635.0,1093.3L640.9,1093.5L656.3,1084.1L682.7,1073.5L704.2,1052.1L705.6,1045.7L714.3,1035.9L710.9,1030.6L717.3,1021.5L736.6,1004.7L750.0,998.0L752.7,994.7Z","c":[601.8,1028.5]},{"k":"lami","n":"Lami","d":"M858.9,1197.7L845.4,1194.5L830.9,1206.3L816.0,1196.5L765.6,1172.4L735.8,1166.2L742.9,1114.9L724.2,1122.4L673.1,1112.7L658.9,1123.5L668.6,1137.0L688.9,1153.4L670.6,1157.9L648.0,1158.3L643.4,1203.8L623.8,1216.5L626.4,1261.5L631.8,1260.6L646.1,1263.9L647.7,1267.9L648.7,1266.3L654.7,1271.4L660.1,1271.8L661.2,1275.4L668.2,1278.4L673.1,1283.6L677.1,1288.3L679.0,1297.2L676.6,1305.9L672.0,1308.7L672.1,1313.4L670.2,1314.8L678.9,1318.8L688.0,1316.2L696.2,1307.4L688.0,1302.8L688.9,1300.2L683.9,1287.8L686.0,1277.5L675.8,1276.3L670.8,1270.3L671.4,1267.6L667.2,1261.1L669.4,1254.8L667.9,1248.4L674.2,1251.4L677.8,1248.3L679.6,1249.7L675.3,1253.0L675.0,1258.3L676.5,1261.3L681.6,1261.4L683.2,1263.6L691.6,1251.0L708.5,1242.8L728.4,1241.5L735.1,1244.3L750.6,1245.3L762.2,1250.0L764.6,1248.9L775.4,1253.0L777.9,1256.3L798.5,1268.0L799.9,1274.8L818.5,1297.0L821.0,1302.9L822.2,1317.1L825.7,1318.3L829.1,1314.8L836.6,1314.9L843.6,1320.1L849.0,1320.7L854.4,1318.3L852.3,1314.3L848.2,1313.4L853.9,1310.0L848.9,1305.3L847.4,1299.3L848.5,1295.7L852.0,1294.5L851.9,1287.1L841.0,1269.1L842.5,1257.6L836.5,1251.6L837.2,1238.4L844.0,1229.1L847.9,1227.2L847.5,1224.9L851.8,1217.9L849.5,1214.3L857.7,1208.9L857.3,1203.7L855.2,1201.9Z","c":[737.6,1216.8]},{"k":"lombadopinheiro","n":"Lomba do Pinheiro","d":"M767.2,988.3L769.9,985.0L769.4,981.6L773.5,979.8L772.8,971.6L775.4,966.6L772.8,962.9L774.5,955.3L771.6,948.7L772.9,944.9L764.0,933.7L766.9,918.8L753.5,904.5L742.5,896.7L730.8,882.4L732.9,870.7L740.7,860.6L742.7,850.8L735.5,840.4L715.3,830.9L712.4,820.6L700.7,804.8L700.7,797.5L702.4,797.3L702.7,794.2L700.9,787.0L701.9,782.4L705.7,779.1L703.4,767.1L707.9,764.7L710.1,755.4L705.4,744.6L706.1,737.3L689.3,736.1L690.1,722.7L684.2,715.2L671.4,704.8L651.2,695.1L650.6,690.1L655.0,686.4L651.2,672.2L655.7,648.9L653.3,640.8L654.6,629.0L651.1,620.9L644.3,618.2L644.0,614.2L641.0,610.8L638.9,598.0L621.4,587.8L611.6,585.0L592.6,585.4L571.6,577.8L565.4,579.9L561.7,583.8L565.8,589.4L565.7,595.3L568.5,597.5L563.3,605.2L565.5,608.5L566.1,616.0L557.1,617.4L530.4,646.4L526.8,648.1L523.8,641.7L511.9,648.3L511.7,658.2L506.1,665.2L507.3,672.9L505.6,681.2L512.3,682.9L522.9,690.9L528.6,748.9L545.8,757.9L544.9,764.2L555.3,783.9L554.5,790.6L546.8,806.5L553.9,813.7L584.2,826.6L592.4,825.6L596.2,829.1L619.7,833.5L629.9,831.7L637.3,837.7L650.8,842.5L656.2,842.5L667.1,833.2L677.3,819.7L682.2,809.5L699.2,825.2L700.9,824.0L699.5,826.7L712.2,858.6L732.6,980.3L752.9,994.4Z","c":[628.5,786.1]},{"k":"medianeira","n":"Medianeira","d":"M317.1,513.2L311.7,516.1L305.5,524.8L305.9,520.3L299.4,509.8L279.7,520.4L290.4,538.8L300.9,551.8L300.3,574.3L309.8,567.7L307.2,558.1L315.9,559.9L329.9,557.5L328.6,553.8L337.5,551.9L334.6,550.9L339.4,536.6L324.7,531.8L323.7,525.4Z","c":[315.2,542.3]},{"k":"meninodeus","n":"Menino Deus","d":"M273.5,453.3L249.7,450.1L251.1,462.3L246.0,495.8L236.4,530.5L245.2,533.9L262.4,546.1L266.6,530.4L287.9,516.0L283.1,506.8L281.9,464.7L278.8,458.2Z","c":[264.0,497.9]},{"k":"moinhosdevento","n":"Moinhos de Vento","d":"M359.8,390.6L354.1,349.1L327.5,351.0L309.8,373.1L316.5,393.5Z","c":[334.2,371.5]},{"k":"montserrat","n":"Montserrat","d":"M409.0,386.8L402.8,372.6L396.0,375.0L395.8,372.8L392.8,372.9L357.9,376.8L360.3,394.6L364.9,392.2L365.0,395.4L370.4,395.5L370.3,400.2L382.2,399.7L382.2,402.7L391.8,399.8L391.4,394.7L397.4,394.3L397.2,391.6Z","c":[382.4,388.3]},{"k":"morrosantana","n":"Morro Santana","d":"M567.5,493.6L602.9,491.5L623.2,499.3L641.7,486.8L645.0,486.8L656.6,479.8L665.7,478.8L668.3,441.5L649.4,431.0L629.9,429.4L615.3,432.2L620.5,398.2L614.1,396.9L604.7,399.2L585.7,407.1L572.5,404.5L568.8,447.9L563.9,449.3L567.6,459.4L559.7,464.7L555.8,472.1L555.6,478.8Z","c":[617.0,448.6]},{"k":"marioquintana","n":"Mário Quintana","d":"M665.7,478.8L677.3,475.1L678.6,472.9L682.5,474.5L688.0,471.7L694.9,472.9L698.5,470.8L700.7,471.0L703.3,476.8L707.2,479.6L711.6,478.7L716.5,471.4L727.2,466.7L733.6,466.7L736.0,464.4L743.4,469.3L747.0,467.7L746.0,462.8L740.5,459.7L735.2,441.9L739.1,429.6L729.5,420.8L726.5,414.6L728.7,412.0L729.7,400.8L732.3,399.7L733.1,394.9L736.8,392.8L737.6,388.3L735.2,385.9L735.1,381.8L741.0,378.0L740.4,369.5L738.2,366.7L712.1,358.0L691.9,359.1L689.3,380.1L677.3,380.7L677.0,386.3L665.6,386.3L665.2,381.6L662.5,381.3L662.2,384.2L657.2,383.7L658.0,372.4L646.8,371.5L646.1,381.0L643.2,380.7L643.1,382.3L622.9,380.5L615.3,432.2L629.9,429.4L649.4,431.0L668.3,441.5Z","c":[673.1,418.8]},{"k":"navegantes","n":"Navegantes","d":"M360.3,245.6L354.6,235.7L344.7,231.4L327.9,230.1L321.7,252.3L324.1,253.1L323.5,255.2L321.0,254.6L323.0,256.9L321.9,260.8L320.1,260.4L313.7,288.1L367.6,307.1L381.5,262.8L353.6,269.0L354.7,265.8L347.6,266.2L351.8,250.3L358.5,252.2Z","c":[336.5,268.2]},{"k":"nonoai","n":"Nonoai","d":"M301.8,690.4L315.3,674.5L317.4,669.2L324.3,665.8L331.7,656.3L336.6,655.5L338.1,642.1L331.1,635.0L320.4,631.2L316.7,624.8L313.3,624.3L306.2,617.6L305.5,614.7L298.0,612.0L298.9,608.2L292.8,600.9L298.2,596.2L295.5,584.8L249.1,624.6L255.8,634.2L240.9,640.2L235.8,651.0L257.1,658.9L260.5,666.6L257.8,673.0L258.3,677.4L264.0,685.1L266.8,696.8L276.1,691.4Z","c":[288.9,640.8]},{"k":"parquesantafe","n":"Parque Santa Fé","d":"M697.3,296.9L687.1,286.6L675.0,284.1L658.7,285.9L657.2,306.8L652.1,311.0L650.2,338.3L663.4,342.5L674.5,342.3L693.1,335.5L695.0,333.7Z","c":[674.1,313.4]},{"k":"partenon","n":"Partenon","d":"M488.2,501.6L442.7,501.5L417.9,513.4L408.5,513.1L371.8,492.2L358.1,471.4L329.7,488.8L343.9,494.0L362.8,510.1L348.8,538.6L339.4,536.6L334.6,550.9L339.6,553.5L347.0,571.5L380.2,563.5L390.7,547.2L393.6,535.5L415.7,546.3L414.9,535.1L424.5,527.2L451.1,524.1L475.4,526.5L479.6,528.0L487.8,578.4L490.6,578.3L495.2,586.9L523.7,579.6L513.6,550.2L513.7,540.6L518.7,533.6L510.6,513.7Z","c":[387.5,529.4]},{"k":"passodaareia","n":"Passo da Areia","d":"M476.9,321.4L463.4,324.2L460.5,307.6L408.9,311.6L409.2,323.5L419.5,320.5L422.0,355.9L431.6,351.3L444.5,351.9L445.9,365.0L459.5,362.6L470.8,356.7L471.2,359.8L479.5,358.8L481.8,355.6Z","c":[450.0,336.4]},{"k":"passodaspedras","n":"Passo Das Pedras","d":"M607.7,327.4L586.0,322.4L583.2,383.7L578.9,396.4L572.5,404.5L579.5,406.7L587.0,406.8L595.4,402.1L614.1,396.9L620.5,398.2L626.3,337.4L614.3,333.5Z","c":[603.9,365.2]},{"k":"pedraredonda","n":"Pedra Redonda","d":"M134.3,769.1L141.6,772.1L172.8,775.4L186.0,780.2L191.0,788.8L187.6,796.7L190.7,798.6L189.4,802.1L194.1,806.6L204.3,806.5L213.6,800.0L198.7,787.0L206.6,783.8L204.0,776.5L200.8,777.3L177.4,764.1L173.9,763.1L173.1,769.5L149.4,767.2L141.6,769.8Z","c":[196.5,785.2]},{"k":"petropolis","n":"Petrópolis","d":"M444.1,436.4L437.0,432.0L434.3,425.8L424.6,417.9L415.8,404.8L412.2,395.4L404.6,399.6L396.1,418.8L388.5,427.5L381.0,431.1L360.3,433.4L355.2,462.8L353.6,463.9L362.9,479.3L368.0,479.4L368.6,476.4L379.0,477.5L380.5,473.6L399.7,480.3L404.8,471.4L402.7,463.6L419.0,465.5L420.9,468.5L441.4,468.0Z","c":[402.1,437.9]},{"k":"pitinga","n":"Pitinga","d":"M732.6,980.3L712.2,858.6L699.5,826.7L700.9,824.0L699.2,825.2L682.2,809.5L677.3,819.7L667.1,833.2L655.6,842.8L640.1,838.9L629.9,831.7L619.7,833.5L596.2,829.1L602.8,848.3L644.1,926.3Z","c":[672.1,892.5]},{"k":"pontagrossa","n":"Ponta Grossa","d":"M413.2,956.5L401.9,956.4L373.1,968.1L339.8,963.4L330.8,971.9L325.4,981.1L321.4,982.7L299.1,978.8L283.8,969.9L278.2,969.8L271.9,974.9L259.3,977.9L255.4,981.4L253.7,986.2L249.4,986.8L249.1,989.2L245.8,990.4L232.5,1009.5L216.7,1012.1L200.7,1005.2L189.1,1010.2L185.0,1016.0L178.6,1018.7L176.9,1022.8L189.5,1031.6L208.7,1039.9L223.9,1035.3L238.8,1034.2L244.8,1030.7L258.6,1029.4L272.0,1030.5L274.9,1032.9L286.6,1035.0L286.3,1037.1L294.9,1038.6L320.8,1041.3L322.9,1039.8L333.5,1042.4L347.6,1049.7L355.8,1060.9L365.8,1053.2L364.6,1050.6L377.9,1038.3L383.5,1042.4L408.6,1021.6L407.9,1016.7L417.4,1014.9L418.1,1019.4L433.9,1020.6L430.2,1004.5L428.0,978.9L415.8,963.8Z","c":[332.4,1008.4]},{"k":"praiadebelas","n":"Praia de Belas","d":"M246.9,432.4L238.1,427.5L208.8,425.5L204.7,422.6L203.9,419.1L199.9,419.4L201.9,444.3L206.9,447.6L217.3,449.6L223.7,455.3L219.0,463.0L214.8,465.8L220.7,463.0L223.9,458.3L224.9,465.5L232.2,466.2L232.1,467.9L227.7,468.7L229.2,471.9L229.3,492.1L226.6,511.2L207.7,530.9L204.3,558.1L199.3,570.0L202.5,574.2L211.1,558.3L235.1,533.2L239.8,520.0L245.9,496.3L251.1,462.3Z","c":[237.2,496.6]},{"k":"restinga","n":"Restinga","d":"M596.2,829.1L592.4,825.6L584.7,826.7L554.2,813.8L547.3,807.2L546.8,805.1L554.7,790.0L555.3,783.9L544.9,764.2L546.1,758.2L529.9,748.8L520.0,752.7L511.0,761.1L503.9,759.1L498.1,761.0L493.1,757.9L478.0,775.5L469.9,779.2L456.6,777.5L446.6,778.7L437.9,776.2L438.1,781.1L430.4,786.3L428.3,790.7L430.3,812.8L433.6,821.1L441.6,827.5L448.3,827.3L454.3,830.3L459.2,835.6L461.9,843.4L475.6,855.4L480.2,871.1L481.2,905.5L479.8,911.0L485.5,922.4L499.0,931.7L501.4,942.0L505.7,950.0L535.6,982.8L552.9,980.6L545.4,964.3L543.4,953.8L614.8,958.4L644.1,926.3L602.8,848.3Z","c":[545.8,866.0]},{"k":"riobranco","n":"Rio Branco","d":"M360.2,438.7L359.8,390.6L316.5,393.5L317.1,425.3L329.4,427.5L340.8,433.5Z","c":[338.5,414.5]},{"k":"rubemberta","n":"Rubem Berta","d":"M691.9,359.1L712.1,358.0L738.2,366.7L734.0,362.6L732.7,351.2L729.9,348.8L726.3,349.7L725.6,347.1L718.8,348.0L712.3,339.6L718.1,328.3L717.4,319.1L736.0,293.6L735.2,279.2L700.8,274.8L701.1,284.8L698.7,296.9L697.3,296.9L695.0,333.7L679.4,341.4L668.8,342.7L665.6,386.3L677.0,386.3L677.3,380.7L689.3,380.1Z","c":[706.1,330.4]},{"k":"santacecilia","n":"Santa Cecília","d":"M360.2,438.7L340.8,433.5L329.4,427.5L317.1,425.3L318.1,447.8L321.7,453.9L327.5,450.8L343.2,451.1L346.7,453.1L353.6,463.9L355.2,462.8Z","c":[338.5,444.5]},{"k":"santamariagoretti","n":"Santa Maria Goretti","d":"M457.8,308.1L454.6,288.6L406.0,290.3L406.8,311.4Z","c":[431.4,300.0]},{"k":"santarosadelima","n":"Santa Rosa de Lima","d":"M733.0,196.7L665.5,190.6L667.9,213.2L661.0,212.8L660.7,218.2L649.9,221.9L650.4,245.2L647.9,246.1L648.9,254.9L639.8,279.7L658.7,285.9L675.0,284.1L687.1,286.6L697.8,297.1L701.1,284.8L700.8,274.8L735.2,279.2L730.8,224.5Z","c":[691.1,243.4]},{"k":"santatereza","n":"Santa Tereza","d":"M300.3,574.3L300.9,551.8L290.4,538.8L279.7,520.4L266.4,530.7L262.4,546.1L245.2,533.9L236.4,530.5L211.1,558.3L202.5,574.2L208.5,582.8L224.5,588.5L228.7,600.1L227.7,602.4L238.3,609.2L233.8,613.1L234.4,616.3L243.5,618.2L249.1,624.6L295.5,584.8L294.6,576.4Z","c":[252.2,572.4]},{"k":"santana","n":"Santana","d":"M358.1,471.4L346.7,453.1L343.2,451.1L327.5,450.8L321.7,453.9L318.1,447.8L317.1,425.3L314.9,424.7L289.2,442.3L316.6,483.3L329.7,488.8Z","c":[324.2,457.0]},{"k":"santoantonio","n":"Santo Antônio","d":"M343.9,494.0L316.0,483.2L314.7,488.9L308.6,488.4L308.3,492.1L305.1,491.8L311.3,505.8L323.5,524.9L324.7,531.8L348.8,538.6L362.8,510.1Z","c":[338.9,511.0]},{"k":"sarandi","n":"Sarandi","d":"M665.5,190.6L733.0,196.7L734.0,184.1L739.5,161.2L736.6,158.2L734.6,150.2L726.6,144.2L732.9,135.6L730.3,131.5L720.4,129.9L707.8,141.1L692.8,134.5L685.6,134.1L672.7,137.5L665.6,130.2L662.8,121.1L647.9,109.8L642.8,108.6L637.1,111.9L622.1,109.4L617.5,103.8L603.3,94.4L596.3,96.7L592.5,107.6L582.4,112.6L574.4,121.4L569.3,119.0L562.1,110.3L552.2,107.2L543.9,120.0L532.4,116.2L527.6,116.8L519.3,126.8L520.0,134.5L518.2,139.0L505.4,146.1L501.4,145.5L499.7,165.4L503.7,264.0L501.1,264.6L501.2,269.9L554.7,268.6L555.4,284.6L561.3,297.6L543.8,312.2L543.6,317.1L550.0,316.0L561.4,319.0L573.9,317.2L593.7,323.8L596.9,296.2L624.2,299.1L623.6,307.2L632.1,308.3L635.5,293.0L648.9,254.9L647.9,246.1L650.4,245.2L649.9,221.9L660.7,218.2L661.0,212.8L667.9,213.2Z","c":[584.3,209.4]},{"k":"serraria","n":"Serraria","d":"M267.7,916.6L250.8,913.8L248.4,919.6L249.4,921.8L243.7,929.0L235.7,930.0L233.3,927.2L230.3,933.2L234.5,940.6L255.0,952.4L255.0,964.3L252.7,977.0L250.8,978.8L252.0,984.2L260.0,977.4L271.9,974.9L279.6,969.6L283.8,969.9L299.1,978.8L322.7,982.5L338.3,964.1L341.2,948.0L317.8,951.5L323.4,934.1L282.3,930.7L274.7,922.8L269.1,921.0Z","c":[284.9,949.1]},{"k":"saocaetano","n":"São Caetano","d":"M853.6,1036.2L840.5,1029.4L840.6,1027.1L830.7,1018.6L825.0,1007.4L820.0,1002.7L816.0,1003.1L804.5,996.0L806.2,991.6L784.5,986.6L773.5,991.0L767.2,988.3L739.1,1003.0L718.6,1020.2L710.9,1030.6L713.5,1037.3L705.6,1045.7L704.0,1052.3L687.3,1070.3L656.3,1084.1L643.2,1092.9L635.8,1094.1L658.9,1123.5L673.1,1112.7L721.3,1121.4L724.7,1107.5L723.1,1083.6L729.7,1063.3L846.1,1043.5Z","c":[738.7,1055.3]},{"k":"saogeraldo","n":"São Geraldo","d":"M373.6,309.2L313.7,288.1L301.5,318.8L309.1,322.4L307.4,326.9L326.6,331.2L327.2,334.1L336.9,332.2L337.3,334.1L357.3,342.3L372.0,314.7Z","c":[337.5,315.3]},{"k":"saojoao","n":"São João","d":"M406.0,290.3L389.7,287.8L386.6,281.1L392.4,268.2L389.3,263.9L391.4,261.3L390.3,258.4L387.1,256.2L381.2,262.2L367.6,307.1L373.6,309.2L372.0,314.7L354.1,349.1L374.3,348.2L373.9,334.1L396.3,324.5L409.2,323.5L408.9,311.6L406.8,311.4Z","c":[387.8,302.4]},{"k":"saosebastiao","n":"São Sebastião","d":"M543.6,317.1L543.8,312.2L561.3,297.6L555.4,284.6L554.7,268.6L527.0,269.2L528.9,294.2L524.7,294.9L522.7,319.5Z","c":[544.1,293.2]},{"k":"setimoceu","n":"Sétimo Céu","d":"M240.4,771.8L238.3,764.7L232.0,755.8L233.8,743.0L225.5,732.8L177.1,754.2L169.9,741.9L160.6,745.8L160.2,757.4L162.9,767.0L165.4,769.3L173.1,769.5L173.9,763.1L190.4,770.2L200.8,777.3L235.9,768.5Z","c":[196.0,755.0]},{"k":"teresopolis","n":"Teresópolis","d":"M321.3,559.0L307.2,558.1L309.8,567.7L294.6,576.4L298.2,596.2L292.8,600.9L298.9,608.2L298.0,612.0L305.5,614.7L306.2,617.6L313.3,624.3L316.7,624.8L320.4,631.2L335.5,638.2L338.1,642.1L336.6,655.5L331.7,656.3L324.3,665.8L317.4,669.2L315.3,674.5L301.8,690.4L378.2,683.9L370.0,653.0L358.0,639.4L350.6,622.8L343.4,618.5L352.9,614.3L354.2,608.4L337.4,595.9L323.1,588.5L326.8,581.2L333.0,576.4L330.8,572.6L327.5,574.6Z","c":[332.9,624.3]},{"k":"tristeza","n":"Tristeza","d":"M134.8,701.6L140.8,709.3L142.8,720.3L137.4,719.4L129.7,720.8L127.8,714.1L129.4,713.1L121.6,715.5L125.4,714.7L127.3,717.0L126.7,724.9L134.9,727.6L136.8,720.6L142.8,720.5L137.2,746.0L130.4,758.9L169.9,741.9L177.1,754.2L202.6,742.6L182.7,691.8L191.2,689.4L186.5,668.4L178.5,667.4L176.9,680.4L165.9,691.9Z","c":[166.6,713.1]},{"k":"tresfigueiras","n":"Três Figueiras","d":"M464.5,390.0L450.3,390.3L437.4,387.4L412.2,395.4L415.8,404.8L424.9,418.3L434.3,425.8L437.0,432.0L451.2,441.6L453.0,436.5L457.5,432.8L455.6,430.4L457.9,428.5L460.8,419.1Z","c":[441.5,414.5]},{"k":"vilaassuncao","n":"Vila Assunção","d":"M166.1,659.4L158.3,662.4L157.0,659.3L149.8,659.5L148.2,665.2L142.8,662.2L146.2,657.2L151.0,656.1L148.9,656.0L146.5,656.7L145.1,657.8L142.2,662.6L138.9,661.3L133.7,663.7L123.6,672.5L120.5,672.4L121.3,675.7L116.6,677.4L118.2,680.1L115.8,678.0L117.7,684.4L114.5,689.2L115.9,690.2L114.6,693.4L111.5,692.7L119.1,698.2L122.3,696.8L133.7,701.9L165.9,691.9L175.2,682.1Z","c":[146.0,678.9]},{"k":"vilaconceicao","n":"Vila Conceição","d":"M164.5,769.0L160.1,756.9L160.6,745.8L130.4,758.9L132.6,761.2L134.3,769.1L141.6,769.8L149.4,767.2Z","c":[146.6,757.8]},{"k":"vilaipiranga","n":"Vila Ipiranga","d":"M532.1,386.8L531.9,384.1L536.8,384.1L539.0,355.7L541.8,355.5L540.6,349.7L542.5,349.6L545.9,343.1L541.8,338.4L543.6,317.1L519.3,319.4L518.5,345.4L481.0,349.8L481.8,355.6L479.5,358.8L479.9,362.0L495.2,362.9L502.7,361.2L505.3,382.3L509.1,382.8L510.1,387.0Z","c":[510.9,351.4]},{"k":"vilajardim","n":"Vila Jardim","d":"M529.3,386.8L509.6,386.7L504.8,390.0L500.3,399.4L489.3,391.3L490.0,398.0L486.0,405.2L486.1,410.3L491.6,428.8L490.5,435.2L486.7,440.5L520.3,444.5Z","c":[506.3,415.5]},{"k":"vilajoaopessoa","n":"Vila João Pessoa","d":"M445.9,524.7L424.5,527.2L414.9,535.1L416.4,542.9L414.2,551.4L418.6,553.7L412.3,560.0L433.5,575.5L434.6,573.9L434.5,580.0L443.6,580.4L447.3,587.1L446.3,590.6L450.0,588.0L452.8,588.7L448.9,584.6L444.5,570.9L443.9,554.2L441.5,548.2L445.4,550.4L447.4,556.2L448.3,553.0L450.4,552.6Z","c":[429.8,557.4]},{"k":"vilanova","n":"Vila Nova","d":"M435.3,824.5L426.3,805.4L410.4,789.7L395.0,786.5L374.5,769.4L366.9,766.8L373.7,751.5L383.6,752.0L400.6,748.2L397.3,733.6L422.3,664.7L400.8,674.5L390.8,684.6L378.8,683.8L275.7,691.5L266.8,696.8L269.4,707.2L280.0,719.7L275.8,717.1L260.8,715.3L252.6,720.4L254.5,733.2L260.4,745.2L262.3,758.0L272.5,770.2L275.9,778.2L276.6,785.6L299.9,784.8L300.5,795.4L303.7,802.2L311.0,799.4L322.4,801.9L335.3,795.7L339.7,792.0L339.2,787.9L346.5,789.0L358.8,798.2L381.7,808.1L390.7,818.6L393.2,824.9L402.1,830.5L416.3,830.6L423.5,826.4Z","c":[330.8,747.5]},{"k":"vilasaojose","n":"Vila São José","d":"M495.2,586.9L490.6,578.3L487.8,578.4L479.6,528.0L445.9,524.7L450.4,552.6L448.3,553.0L447.4,556.2L445.4,550.4L441.5,548.2L443.9,554.2L444.4,570.6L449.2,585.1L456.7,589.7L462.1,589.3L470.8,601.1L472.9,628.0L511.6,648.6Z","c":[472.8,586.3]}]};
+
+/* ════════════════════════════════════════════════════════════════
+   EXTRAS DO REDESENHO (nov/26): mapa de bairros em SVG e cascata do resultado
+   ════════════════════════════════════════════════════════════════ */
+
+/* Nome do bairro como vem das vendas → bairro oficial da Prefeitura (LC 12.112/16).
+   Chave = chaveBairro_ (minúsculas, sem acento, sem espaço). */
+const BAIRRO_ALIAS = {
+  centro:['centrohistorico'], centrohistorico:['centrohistorico'],
+  passodareia:['passodaareia'], passodaareia:['passodaareia'],
+  coronelaparicioborges:['celaparicioborges'], celaparicioborges:['celaparicioborges'],
+  jardimitusabara:['jardimitu','jardimsabara'], jardimitu:['jardimitu'], jardimsabara:['jardimsabara'],
+  montserrat:['montserrat'], vilaassuncao:['vilaassuncao'],
+  santoantonio:['santoantonio'], jardimsaopedro:['jardimsaopedro']
+};
+const MAPA_CORES = [ {min:8, c:'#0F4245', l:'8% ou mais'}, {min:5, c:'#1F7A5C', l:'5 a 8%'},
+  {min:2, c:'#4FA683', l:'2 a 5%'}, {min:0.0001, c:'#9ED0B8', l:'até 2%'} ];
+const MAPA_SEM = '#F7FAF9';
+window.MAPA_ZOOM = window.MAPA_ZOOM || {};
+
+let _poaIdx = null;
+function poaIndex_(){
+  if(_poaIdx) return _poaIdx;
+  _poaIdx = {};
+  POA_GEO.b.forEach(b=>{
+    const nums = b.d.match(/-?\d+(\.\d+)?/g).map(Number);
+    let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    for(let i=0;i<nums.length;i+=2){ const x=nums[i],y=nums[i+1]; if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+    _poaIdx[b.k] = Object.assign({}, b, {bb:[x0,y0,x1,y1]});
+  });
+  return _poaIdx;
+}
+function poaXY_(lat, lon){
+  const m = POA_GEO.meta;
+  return [(lon - m.lon0) * m.kx * m.sx, (m.lat0 - lat) * m.sx];
+}
+function corMapa_(p){
+  if(!(p>0)) return MAPA_SEM;
+  for(const f of MAPA_CORES) if(p>=f.min) return f.c;
+  return MAPA_SEM;
+}
+const fmtMil_ = v => v==null ? '-' : 'R$ ' + (v/1000).toLocaleString('pt-BR',{minimumFractionDigits:1, maximumFractionDigits:1}) + ' mil';
+
+function renderMapaPoa(alvo){
+  const el = document.getElementById(alvo);
+  if(!el || typeof POA_GEO==='undefined' || !D || !D.geo) return;
+  const idx = poaIndex_();
+  const geo = D.geo.filter(g=>g.b!=='Outros' && g.b!=='Sem bairro informado' && g.r>0);
+  const semBairro = D.geo.find(g=>g.b==='Sem bairro informado');
+  const outros = D.geo.find(g=>g.b==='Outros');
+  const fatTot = D.geo.reduce((a,g)=>a+(g.r||0),0) || 1;
+
+  // bairro de venda → polígonos oficiais
+  const porChave = {}, foraPoa = [];
+  geo.forEach(g=>{
+    const k = chaveBairro_(g.b);
+    const ks = (BAIRRO_ALIAS[k] || [k]).filter(x=>idx[x]);
+    if(!ks.length){ foraPoa.push(g); return; }
+    ks.forEach(x=>{
+      const a = porChave[x];
+      if(!a){ porChave[x] = g; return; }
+      // duas grafias no mesmo bairro oficial (ex.: Centro e Centro Histórico): soma
+      const big = a.r>=g.r ? a : g;
+      porChave[x] = {b:big.b, r:a.r+g.r, p:(a.p||0)+(g.p||0), tut:(a.tut||0)+(g.tut||0), tk:(a.r+g.r)/Math.max(1,(a.tut||0)+(g.tut||0))};
+    });
+  });
+
+  // enquadramento: zona dos tutores (padrão) ou cidade inteira
+  const zoom = window.MAPA_ZOOM[alvo] || 'zona';
+  const W = POA_GEO.meta.w, H = POA_GEO.meta.h;
+  const cl = (D.clinica && D.clinica.lat) ? poaXY_(D.clinica.lat, D.clinica.lon) : null;
+  let vb = [0,0,W,H];
+  if(zoom==='zona'){
+    // enquadra pelos centros dos 15 bairros com mais receita + clínica (bairro grande e
+    // distante não puxa o quadro), com folga e proporção perto de quadrada
+    const topK = geo.slice().sort((a,b)=>b.r-a.r).slice(0,15).map(g=>chaveBairro_(g.b));
+    let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    Object.keys(porChave).forEach(k=>{
+      if(topK.indexOf(chaveBairro_(porChave[k].b))<0) return;
+      const c=idx[k].c; x0=Math.min(x0,c[0]); y0=Math.min(y0,c[1]); x1=Math.max(x1,c[0]); y1=Math.max(y1,c[1]);
+    });
+    if(cl){ x0=Math.min(x0,cl[0]); y0=Math.min(y0,cl[1]); x1=Math.max(x1,cl[0]); y1=Math.max(y1,cl[1]); }
+    if(x1>x0){
+      let w=(x1-x0)*1.36+40, h=(y1-y0)*1.36+40, cx=(x0+x1)/2, cy=(y0+y1)/2;
+      if(h/w>1.05) w=h/1.05; if(h/w<0.8) h=w*0.8;
+      vb=[cx-w/2, cy-h/2, w, h];
+    }
+  }
+  const esc = vb[2] / 640;               // unidades do SVG por pixel na tela
+  const fs = Math.max(7, 11*esc);
+
+  let paths='', labels='';
+  POA_GEO.b.forEach(b=>{
+    const g = porChave[b.k];
+    const cor = g ? corMapa_(g.p) : MAPA_SEM;
+    const nm = g ? g.b : b.n;
+    paths += `<path class="b" d="${b.d}" fill="${cor}" data-k="${b.k}" data-n="${nm.replace(/"/g,'&quot;')}"></path>`;
+  });
+  // rótulos: nome e % nos 5 maiores; só % nos demais com 5% ou mais; pula o que encostar
+  const top5 = geo.slice().sort((a,b)=>b.r-a.r).slice(0,5).map(g=>g.b);
+  const comRotulo = new Set(), postos = [];
+  const pctF = p => p.toLocaleString('pt-BR',{minimumFractionDigits:1, maximumFractionDigits:1})+'%';
+  Object.keys(porChave).sort((a,b)=>porChave[b].r-porChave[a].r).forEach(k=>{
+    const g = porChave[k]; if(comRotulo.has(g.b)) return;
+    const eTop = top5.indexOf(g.b)>=0; if(!eTop && !(g.p>=5)) return;
+    const c = idx[k].c;
+    if(postos.some(q=>Math.abs(q[0]-c[0])<fs*4.2 && Math.abs(q[1]-c[1])<fs*2.2)) return;
+    postos.push(c); comRotulo.add(g.b);
+    const cls = g.p>=5 ? 'lb' : 'lb esc';
+    if(eTop) labels += `<text class="${cls}" x="${c[0]}" y="${(c[1]-fs*0.2).toFixed(1)}" text-anchor="middle" font-size="${(fs*0.82).toFixed(1)}">${g.b}</text><text class="${cls}" x="${c[0]}" y="${(c[1]+fs*0.85).toFixed(1)}" text-anchor="middle" font-size="${(fs*1.0).toFixed(1)}">${pctF(g.p)}</text>`;
+    else labels += `<text class="${cls}" x="${c[0]}" y="${c[1]}" text-anchor="middle" font-size="${(fs*0.9).toFixed(1)}">${pctF(g.p)}</text>`;
+  });
+  let pin='';
+  if(cl){
+    const r=6*esc;
+    pin = `<g><circle cx="${cl[0]}" cy="${cl[1]}" r="${(r*2.4).toFixed(1)}" fill="rgba(10,26,51,.12)"/><circle cx="${cl[0]}" cy="${cl[1]}" r="${r.toFixed(1)}" fill="#0a1a33" stroke="#fff" stroke-width="${(2*esc).toFixed(1)}"/>`+
+          `<text x="${(cl[0]+r*1.8).toFixed(1)}" y="${(cl[1]+r*0.5).toFixed(1)}" font-size="${(fs*1.05).toFixed(1)}" font-weight="800" fill="#0a1a33" stroke="#fff" stroke-width="${(3*esc).toFixed(1)}" paint-order="stroke" font-family="Montserrat,sans-serif">CatsIndoor</text></g>`;
+  }
+
+  // raio de 3 km da clínica (1 unidade ≈ 111.000/sx metros)
+  const mPorU = 111320 / POA_GEO.meta.sx;
+  const vistos = new Set(); let rPerto=0, rGeo=0;
+  Object.keys(porChave).forEach(k=>{
+    const g=porChave[k]; if(vistos.has(g.b)) return; vistos.add(g.b); rGeo+=g.r;
+    if(cl){ const c=idx[k].c; if(Math.hypot(c[0]-cl[0], c[1]-cl[1])*mPorU/1000 <= 3) rPerto+=g.r; }
+  });
+
+  const top = geo.slice().sort((a,b)=>b.r-a.r);
+  const maxR = top.length ? top[0].r : 1;
+  const sel = window.RANK_GEO_FILTER;
+  let lista = top.slice(0,12).map((g,i)=>`<div class="mpl-row${sel===g.b?' sel':''}" data-n="${g.b.replace(/"/g,'&quot;')}">
+      <span class="n">${i+1}º</span>
+      <div style="min-width:0"><div class="t">${g.b}</div><div class="bar"><i style="width:${(g.r/maxR*100).toFixed(1)}%;background:${corMapa_(g.p)}"></i></div></div>
+      <span class="v">${fmtMil_(g.r)}</span><span class="p">${g.p.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})}%</span></div>`).join('');
+  const resto = [];
+  if(top.length>12) resto.push(`mais ${top.length-12} bairros na tabela de bairros abaixo`);
+  if(outros) resto.push(`demais bairros somados: ${fmtMil_(outros.r)} (${outros.p.toLocaleString('pt-BR',{maximumFractionDigits:1})}%)`);
+  if(semBairro) resto.push(`sem bairro no cadastro: ${fmtMil_(semBairro.r)} (${semBairro.p.toLocaleString('pt-BR',{maximumFractionDigits:1})}%)`);
+  if(foraPoa.length){ const fp=foraPoa.slice().sort((a,b)=>b.r-a.r); resto.push(`fora de Porto Alegre ou sem mapa (${fp.length}): ${fp.slice(0,6).map(g=>g.b).join(', ')}${fp.length>6?' e outros':''} · ${fmtMil_(fp.reduce((a,g)=>a+g.r,0))}`); }
+  const cob = D.tutCob || {};
+  if(!cob.ok && cob.completos && cob.completos.length) resto.push(`lista completa só em ${cob.completos.join(', ')}; ${cob.parciais.join(', ')} trazem os 18 maiores bairros`);
+
+  const legenda = MAPA_CORES.slice().reverse().map(f=>`<span><i style="background:${f.c}"></i>${f.l}</span>`).join('') +
+    `<span><i style="background:${MAPA_SEM};box-shadow:inset 0 0 0 1px #9DB3AA"></i>${(D.tutCob&&D.tutCob.ok)?'sem tutores no período':'fora do ranking'}</span><span><i style="background:#0a1a33;border-radius:50%;width:10px"></i>clínica</span>`;
+
+  const pctPerto = fatTot ? rPerto/fatTot*100 : 0;
+  el.innerHTML = `
+    <div class="mapa-poa-resumo">
+      <span class="lbl">Receita por bairro · ${rotuloDetalhe_()}</span>
+      <span class="big">${fmtMil_(rGeo)}</span>
+      <span class="tag">${(D.tutCob&&D.tutCob.ok) ? `todos os tutores atendidos · ${vistos.size} bairros no mapa` : `${(rGeo/fatTot*100).toLocaleString('pt-BR',{maximumFractionDigits:0})}% do faturamento nos ${vistos.size} bairros do ranking`}</span>
+      ${cl?`<span class="tag ok">${pctPerto.toLocaleString('pt-BR',{maximumFractionDigits:0})}% vem de bairros a até 3 km da clínica</span>`:''}
+    </div>
+    <div class="mapa-poa">
+      <div class="mapa-poa-svg">
+        <div class="mapa-poa-zoom">
+          <button class="${zoom==='zona'?'on':''}" data-z="zona">Zona dos tutores</button>
+          <button class="${zoom==='cidade'?'on':''}" data-z="cidade">Cidade inteira</button>
+        </div>
+        <svg viewBox="${vb.map(v=>v.toFixed(1)).join(' ')}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Mapa de Porto Alegre por bairro">${paths}${labels}${pin}</svg>
+        <div class="mapa-poa-tip"></div>
+      </div>
+      <div class="mapa-poa-lista">
+        <h4>Bairros com mais receita</h4>
+        ${lista}
+        <div class="fonte" style="margin-top:10px;font-style:normal">${resto.join(' · ')}</div>
+      </div>
+    </div>
+    <div class="mapa-poa-leg">${legenda}</div>
+    <div class="mapa-poa-hint">Clique num bairro (no mapa ou na lista) para ver os tutores dele.</div>`;
+
+  // interações
+  const box = el.querySelector('.mapa-poa-svg'), tip = el.querySelector('.mapa-poa-tip');
+  const dados = n => geo.find(g=>g.b===n);
+  el.querySelectorAll('path.b').forEach(p=>{
+    if(sel && p.getAttribute('data-n')===sel) p.classList.add('sel');
+    p.addEventListener('mousemove', ev=>{
+      const n = p.getAttribute('data-n'), g = dados(n);
+      tip.innerHTML = `<b>${n}</b><br>` + (g ? `Receita: ${fmtMil_(g.r)} · ${g.p.toLocaleString('pt-BR',{maximumFractionDigits:1})}%<br>Tutores: ${g.tut} · Ticket: ${fmtMil_(g.tk)}` : 'Fora do ranking do período');
+      const r = box.getBoundingClientRect();
+      let x = ev.clientX - r.left + 14, y = ev.clientY - r.top + 14;
+      if(x > r.width - 220) x -= 240;
+      tip.style.left = x+'px'; tip.style.top = y+'px'; tip.style.opacity = 1;
+    });
+    p.addEventListener('mouseleave', ()=>{ tip.style.opacity = 0; });
+    p.addEventListener('click', ()=>{ const n=p.getAttribute('data-n'); if(dados(n)) irParaBairro_(n, alvo); });
+  });
+  el.querySelectorAll('.mpl-row').forEach(r=>r.addEventListener('click', ()=>irParaBairro_(r.getAttribute('data-n'), alvo)));
+  el.querySelectorAll('.mapa-poa-zoom button').forEach(b=>b.addEventListener('click', ()=>{ window.MAPA_ZOOM[alvo]=b.getAttribute('data-z'); renderMapaPoa(alvo); }));
+}
+function irParaBairro_(nome, alvo){
+  if(alvo==='rank-mapa'){ setRankGeoFilter(nome); renderMapaPoa('rank-mapa'); return; }
+  showMainTab('com'); showSubTab('rank');
+  window.RANK_GEO_FILTER = null; setRankGeoFilter(nome);
+}
+
+/* Cascata: da receita bruta ao lucro líquido no período (só meses com DRE). */
+function renderCascata(tid){
+  const ms0 = st(tid).months, sem = mesesSemDre_(ms0), ms = ms0.filter(m=>sem.indexOf(m)<0);
+  const wrap = document.getElementById('re-cascata-wrap');
+  if(!wrap) return;
+  if(!ms.length){ wrap.style.display='none'; return; }
+  wrap.style.display='';
+  const s = k => sumDre26(k, ms) || 0;
+  const s25 = k => sumDre25equiv(k, ms);
+  const RB=s('Receita Bruta'), RL=s('Receita Líquida'), LB=s('Lucro Bruto'), RO=s('Resultado Operacional'), LAIR=s('LAIR'), LL=s('Lucro Líquido');
+  const passos = [
+    {l:'Receita bruta', c:['Receita','bruta'], v:RB, tot:true, k:'Receita Bruta'},
+    {l:'Impostos e devoluções', c:['Impostos','devoluções'], v:-(RB-RL)},
+    {l:'Custo de venda', c:['Custo','de venda'], v:-(RL-LB), k:'Custo de Venda', neg:true},
+    {l:'Lucro bruto', c:['Lucro','bruto'], v:LB, tot:true, k:'Lucro Bruto'},
+    {l:'Despesas operacionais', c:['Despesas','operac.'], v:-(LB-RO), k:'Despesas Operacionais', neg:true},
+    {l:'Resultado operacional', c:['Resultado','operac.'], v:RO, tot:true, k:'Resultado Operacional'},
+    {l:'Investimentos e provisões', c:['Invest. e','provisões'], v:-(RO-LAIR), k:'Investimentos e Provisões', neg:true},
+    {l:'IRPJ e CSLL', c:['IRPJ','e CSLL'], v:-(LAIR-LL)},
+    {l:'Lucro líquido', c:['Lucro','líquido'], v:LL, tot:true, k:'Lucro Líquido'}
+  ];
+  let acc = 0;
+  const barras = passos.map(p=>{
+    if(p.tot){ acc = p.v; return [0, p.v]; }
+    const ini = acc; acc = acc + p.v; return [ini, acc];
+  });
+  const cores = passos.map((p,i)=> p.tot ? (p.v>=0 ? (i===0?'#0a1a33':'#1F7A5C') : '#b23a3a') : 'rgba(178,58,58,.38)');
+  const lbl = passos.map(p=>(p.v/1000).toLocaleString('pt-BR',{maximumFractionDigits:0}));
+  const rotulos = {id:'cascataRot', afterDatasetsDraw(ch){
+    const {ctx} = ch, meta = ch.getDatasetMeta(0);
+    ctx.save(); ctx.font = '800 11px Montserrat, sans-serif'; ctx.textAlign='center'; ctx.fillStyle='#0a1a33';
+    meta.data.forEach((el,i)=>{ const top=Math.min(el.y, el.base); ctx.fillText((passos[i].v<0&&!passos[i].tot?'−':'')+lbl[i].replace('-',''), el.x, top-6); });
+    ctx.restore();
+  }};
+  mkChart('ch-re-cascata2', {type:'bar', data:{labels:passos.map(p=>p.l), datasets:[{data:barras, backgroundColor:cores, borderRadius:4, borderSkipped:false, barPercentage:.72}]},
+    plugins:[rotulos],
+    options:{responsive:true, maintainAspectRatio:false, layout:{padding:{top:22}},
+      plugins:{legend:{display:false}, tooltip:{callbacks:{title:it=>passos[it[0].dataIndex].l, label:c=>' '+fmtMil_(passos[c.dataIndex].v)}}},
+      scales:{y:{ticks:{callback:v=>(v/1000).toLocaleString('pt-BR')+' mil'}, grid:{color:'rgba(10,26,51,.07)'}},
+              x:{grid:{display:false}, ticks:{font:{size:10.5}, maxRotation:0, autoSkip:false, callback:function(v){ return passos[v] ? passos[v].c : ''; }}}}}});
+  // tabela de valores
+  const linhas = passos.map(p=>{
+    const v25 = p.k ? s25(p.k) : null, v25s = p.k && v25!=null ? (p.neg? -v25 : v25) : null;
+    const d = v25s!=null && v25s!==0 ? (p.v - v25s) : null;
+    return `<tr class="${p.tot?'tot':''}"><td>${p.tot?'(=)':'(−)'} ${p.l}</td><td class="${p.v<0?'neg':''}">${(p.v/1000).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})}</td><td>${RB?(p.v/RB*100).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%':'-'}</td><td class="${d!=null&&d<0?'neg':''}">${d==null?'–':(d>0?'+':'')+(d/1000).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})}</td></tr>`;
+  }).join('');
+  document.getElementById('re-cascata-tab').innerHTML = `<table><thead><tr><th>R$ mil · ${ctxLabel(ms)}</th><th>Valor</th><th>% receita</th><th>Δ vs 2025</th></tr></thead><tbody>${linhas}</tbody></table>`+
+    (sem.length?`<div class="fonte" style="margin-top:8px">Sem ${sem.join(', ')}: financeiro ainda não lançado.</div>`:'');
+}
+
+/* Turno com o mesmo nome em todos os meses ("Manhã (6h–12h)" → "Manhã (6h às 12h)") */
+function normTurno_(t){
+  return String(t||'').replace(/\s*–\s*/g,' às ').replace('18h às 00h','18h à 00h');
+}
+
+/* Título, botão "Todos" e aviso de cobertura da lista de tutores */
+function infoTutores_(){
+  const cob = D.tutCob || {ok:false, completos:[], parciais:[]};
+  const n = (D.top25||[]).length;
+  const tt = document.getElementById('rank-tut-titulo');
+  if(tt) tt.textContent = cob.ok ? `Todos os tutores atendidos (${n.toLocaleString('pt-BR')}): concentração de receita` : 'Top 25 Tutores: Concentração de Receita';
+  const bt = document.getElementById('rank-tut-todos');
+  if(bt){ bt.style.display = cob.ok ? '' : 'none'; bt.textContent = `Todos (${n.toLocaleString('pt-BR')})`;
+    if(!cob.ok && window.RANK_N.tut===999) window.RANK_N.tut = 25; }
+  const nt = document.getElementById('rank-tut-cob');
+  if(nt){
+    if(!cob.ok && cob.completos.length){
+      nt.style.display=''; nt.innerHTML = `ℹ A lista completa de tutores existe para <strong>${cob.completos.join(', ')}</strong>. Para ver todos os tutores, escolha um desses meses. ${cob.parciais.join(', ')} ainda trazem só os 25 maiores tutores.`;
+    } else { nt.style.display='none'; nt.innerHTML=''; }
+  }
+}
+
+
+/* ── Tabela visual das veterinárias (substitui a tabela "de Excel") ── */
+function vetVisual_(lista, total, fatTot, rotulo){
+  const fr = v => v==null||isNaN(v) ? '-' : 'R$ ' + Math.round(v).toLocaleString('pt-BR');
+  const dec = v => v.toLocaleString('pt-BR',{minimumFractionDigits:2, maximumFractionDigits:2});
+  const pc = v => v.toLocaleString('pt-BR',{minimumFractionDigits:1, maximumFractionDigits:1})+'%';
+  const ini = n => String(n).split(/\s+/).filter(Boolean).slice(0,2).map(p=>p[0]).join('').toUpperCase();
+  const cores = ['#0F4245','#1F7A5C','#2E8B6A','#4FA683','#6FB394','#7FA9C9','#3F598C'];
+  const tAt = x => x.af ? x.r/x.af : null, tTu = x => x.tu ? x.r/x.tu : null;
+  const mx = f => Math.max.apply(null, lista.map(f).filter(v=>v!=null && isFinite(v)).concat([1]));
+  const mR = mx(x=>x.r), mA = mx(tAt), mT = mx(tTu);
+  const maiorA = lista.reduce((b,x)=>tAt(x)!=null && (b==null || tAt(x)>tAt(b)) ? x : b, null);
+  const maiorT = lista.reduce((b,x)=>tTu(x)!=null && (b==null || tTu(x)>tTu(b)) ? x : b, null);
+  const linha = (x, i, tot) => {
+    const conv = x.ag ? x.af/x.ag*100 : null, part = fatTot ? x.r/fatTot*100 : null;
+    return `<div class="vv-r${tot?' tot':''}">
+      <div class="vv-nm"><span class="vv-av" style="background:${tot?'#0a1a33':cores[i%cores.length]}">${tot?'Σ':ini(x.n)}</span>
+        <div style="min-width:0"><b>${vfEsc_(x.n)}</b><small>${part!=null?pc(part)+' do faturamento':''}</small></div></div>
+      <div><div class="vv-v">${fr(x.r)}</div>${tot?'':`<div class="vv-bar"><i style="width:${(x.r/mR*100).toFixed(1)}%"></i></div>`}</div>
+      <div><div class="vv-v">${x.af!=null?x.af.toLocaleString('pt-BR'):'-'}<small>de ${x.ag!=null?x.ag.toLocaleString('pt-BR'):'-'} agend.${conv!=null?' · '+Math.round(conv)+'%':''}</small></div>
+        <div class="vv-bar alt"><i style="width:${conv!=null?Math.min(100,conv).toFixed(1):0}%"></i></div></div>
+      <div><div class="vv-v">${x.tu!=null?x.tu.toLocaleString('pt-BR'):'-'}<small>${x.tu&&x.af?dec(x.af/x.tu)+' atend./tutor':''}</small></div></div>
+      <div><div class="vv-v">${fr(tAt(x))}${!tot&&x===maiorA?' <span class="vv-tag">maior</span>':''}</div>${tot||tAt(x)==null?'':`<div class="vv-bar amb"><i style="width:${(tAt(x)/mA*100).toFixed(1)}%"></i></div>`}</div>
+      <div><div class="vv-v">${fr(tTu(x))}${!tot&&x===maiorT?' <span class="vv-tag">maior</span>':''}</div>${tot||tTu(x)==null?'':`<div class="vv-bar"><i style="width:${(tTu(x)/mT*100).toFixed(1)}%;background:#0F4245"></i></div>`}</div>
+    </div>`;
+  };
+  return `<div class="vv"><div class="vv-h"><span>${rotulo||'Veterinária'}</span><span>Receita</span><span>Atendimentos faturados</span><span>Tutores</span><span>Ticket por atendimento</span><span>Ticket por tutor</span></div>` +
+    lista.map((x,i)=>linha(x,i,false)).join('') + linha(total, 0, true) + `</div>`;
+}
+
+/* ── Barras de dado nas tabelas comuns: colunas de receita e participação ── */
+function numBR_(t){
+  t = String(t||'').replace(/\s+/g,' ').trim(); if(!t || t==='-' || t==='–') return null;
+  let mult = 1;
+  if(/\bmi\b/.test(t)) mult = 1e6; else if(/\bmil\b/.test(t) || /\dk$/.test(t)) mult = 1e3;
+  const m = t.replace(/[^\d,.\-−]/g,'').replace('−','-');
+  if(!m) return null;
+  const v = m.indexOf(',')>=0 ? parseFloat(m.replace(/\./g,'').replace(',','.')) : parseFloat(m.replace(/\.(?=\d{3}(\D|$))/g,''));
+  return isNaN(v) ? null : v*mult;
+}
+function realcarTabelas_(raiz){
+  (raiz||document).querySelectorAll('.tw table').forEach(tb=>{
+    if(tb.classList.contains('dre-cats') || tb.querySelector('.hbar,.hbar-fill,.rbar-bg,.mbar') || tb.dataset.db) return;
+    const ths = Array.from(tb.querySelectorAll('thead th'));
+    ths.forEach((th, ci)=>{
+      const nm = th.textContent.trim().toLowerCase();
+      if(!/^(receita|faturamento|% do fat|% partic|participa|% receita)/.test(nm)) return;
+      const eTotal = tr => /^(total|veterinárias$|equipes$|especialistas$|atribuído)/i.test((tr.children[0]||{}).textContent.trim()) || /font-weight:\s*700/.test(tr.getAttribute('style')||'');
+      const linhas = Array.from(tb.querySelectorAll('tbody tr')).filter(tr=>!tr.classList.contains('vf-sec') && tr.children.length===ths.length && !eTotal(tr));
+      const cels = linhas.map(tr=>tr.children[ci]);
+      const vals = cels.map(td=>numBR_(td.textContent));
+      const ok = vals.filter(v=>v!=null && v>0);
+      if(ok.length<2) return;
+      const teto = Math.max.apply(null, ok);
+      cels.forEach((td,k)=>{
+        const v = vals[k]; if(v==null || v<=0) return;
+        const w = Math.max(2, v/teto*100);
+        td.classList.add('db');
+        td.style.backgroundImage = `linear-gradient(90deg, transparent ${(100-w).toFixed(1)}%, rgba(31,122,92,.16) ${(100-w).toFixed(1)}%)`;
+      });
+    });
+    tb.dataset.db = '1';
+  });
+}
+
+/* ── Minigráfico de tendência dentro dos cartões de indicador ── */
+function serieKpi_(rotulo, ms){
+  const r = rotulo.toLowerCase().replace(/\s+/g,' ').trim();
+  const dre = k => ms.map(m=>{ const i=D.M26.indexOf(m); const v=i>=0?(D.dre26[k]||[])[i]:null; return v==null?null:v; });
+  const fat = k => ms.map(m=>{ const f=(D.fat26||{})[m]; return f && f[k]!=null ? f[k] : null; });
+  const razao = (a,b) => a.map((v,i)=>v!=null&&b[i] ? v/b[i]*100 : null);
+  if(r==='receita bruta') return dre('Receita Bruta');
+  if(r==='lucro bruto') return dre('Lucro Bruto');
+  if(r==='lucro líquido') return dre('Lucro Líquido');
+  if(r.indexOf('res. operacional')===0 || r==='resultado operacional') return dre('Resultado Operacional');
+  if(r==='margem bruta') return razao(dre('Lucro Bruto'), dre('Receita Bruta'));
+  if(r==='margem operacional') return razao(dre('Resultado Operacional'), dre('Receita Bruta'));
+  if(r==='faturamento' || r==='faturamento bruto') return fat('bruto');
+  if(r==='tutores atendidos') return fat('tutores');
+  if(r==='novos clientes') return fat('novos');
+  if(r.replace(/\s/g,'')==='ticketmédio/tutor') return fat('tickTutor');
+  if(r.indexOf('faturamento de novos')===0) return fat('fatNovos');
+  if(r.indexOf('ticket médio novo')===0 || r.indexOf('ticket do novo')===0) return fat('tickNovo');
+  return null;
+}
+function sparkKpis_(tid){
+  const painel = document.getElementById('tab-'+tid); if(!painel) return;
+  let ms; try{ ms = st(tid).months; }catch(e){ return; }
+  painel.querySelectorAll('.kpi').forEach(k=>{
+    const old = k.querySelector('.kspark'); if(old) old.remove();
+    const kl = k.querySelector('.kl'); if(!kl) return;
+    const s = serieKpi_(kl.textContent, ms); if(!s) return;
+    const pts = s.map((v,i)=>[i,v]).filter(p=>p[1]!=null && isFinite(p[1]));
+    if(pts.length<3) return;
+    const W=200, H=34, ys=pts.map(p=>p[1]), mn=Math.min.apply(null,ys), mx=Math.max.apply(null,ys), amp=(mx-mn)||1;
+    const X=i=>(i/(s.length-1))*(W-6)+3, Y=v=>H-4-((v-mn)/amp)*(H-10);
+    const linha = pts.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ');
+    const area = `${X(pts[0][0]).toFixed(1)},${H} ${linha} ${X(pts[pts.length-1][0]).toFixed(1)},${H}`;
+    const u = pts[pts.length-1], iMx = ys.indexOf(mx);
+    const d = document.createElement('div'); d.className='kspark';
+    d.title = 'Tendência no período: ' + ms[0] + ' a ' + ms[ms.length-1];
+    d.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polygon points="${area}" fill="rgba(31,122,92,.10)"/><polyline points="${linha}" fill="none" stroke="#1F7A5C" stroke-width="1.8" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`+
+      `<circle cx="${X(pts[iMx][0]).toFixed(1)}" cy="${Y(mx).toFixed(1)}" r="2.2" fill="#A8D5C2"/><circle cx="${X(u[0]).toFixed(1)}" cy="${Y(u[1]).toFixed(1)}" r="3" fill="#0F4245"/></svg>`+
+      `<span>${ms[0]}</span><span>${ms[ms.length-1]}</span>`;
+    k.appendChild(d);
+  });
+}
+
+/* ── Fechamento do faturamento: barra 100% + lista ── */
+function fechamentoVisual_(partes, tot){
+  const fr = v => 'R$ ' + Math.round(v).toLocaleString('pt-BR');
+  const pc = v => (tot? v/tot*100 : 0).toLocaleString('pt-BR',{minimumFractionDigits:1, maximumFractionDigits:1})+'%';
+  const ps = partes.filter(p=>p.r>0);
+  const barra = ps.map(p=>`<i title="${vfEsc_(p.n)}: ${fr(p.r)} (${pc(p.r)})" style="width:${(p.r/tot*100).toFixed(2)}%;background:${p.c}"></i>`).join('');
+  const lista = ps.map(p=>`<div class="fv-it"><span class="fv-dot" style="background:${p.c}"></span><span class="fv-n">${vfEsc_(p.n)}</span><span class="fv-v">${fr(p.r)}</span><span class="fv-p">${pc(p.r)}</span></div>`).join('');
+  return `<div class="fv"><div class="fv-h"><span>De onde vem o faturamento</span><b>${fr(tot)}</b></div><div class="fv-bar">${barra}</div><div class="fv-lista">${lista}</div></div>`;
+}
+
 </script>
 <div id="load-status" style="display:none;position:fixed;inset:0;background:#0a1a33;align-items:center;justify-content:center;z-index:900;color:#e4f0e8;font-family:'Montserrat',sans-serif;font-size:14px">
   Carregando dados da planilha…
