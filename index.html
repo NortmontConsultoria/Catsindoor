@@ -1115,6 +1115,85 @@ body.theme-light .tw tbody tr.rr1 td:first-child{box-shadow:inset 3px 0 0 var(--
 .fv-p{text-align:right;color:var(--stone);font-variant-numeric:tabular-nums}
 .vv-sec{font-size:13px;font-weight:800;letter-spacing:2px;color:var(--navy);margin:24px 0 12px;text-transform:uppercase}
 
+
+/* ── Popup do DFC em claro + lançamentos de cada linha ── */
+#dfc-modal .modal-box{background:#F4F7F5;border:none;max-width:1120px;max-height:92vh;color:#0a1a33;box-shadow:0 24px 70px rgba(5,12,24,.45)}
+#dfc-modal .modal-head{border-bottom:1px solid rgba(10,26,51,.1);position:sticky;top:0;background:#F4F7F5;z-index:4}
+#dfc-modal .modal-title{color:#0a1a33;font-size:21px}
+#dfc-modal .modal-sub{color:#5b6b78}
+#dfc-modal .modal-close{background:#fff;border:1px solid rgba(10,26,51,.18);color:#0a1a33}
+#dfc-modal .modal-close:hover{background:#E1ECE6;color:#0a1a33}
+#dfc-modal .modal-period{border-bottom-color:rgba(10,26,51,.1)}
+#dfc-modal .mp-lbl{color:#5b6b78}
+#dfc-modal .mp-chip,#dfc-modal .modal-view-btn{border-color:rgba(10,26,51,.2);color:#41504a;background:#fff}
+#dfc-modal .mp-chip:hover,#dfc-modal .modal-view-btn:hover{border-color:#1F7A5C;color:#0F4245}
+#dfc-modal .mp-chip.active,#dfc-modal .modal-view-btn.active{background:#0F4245;color:#fff;border-color:#0F4245}
+#dfc-modal .mp-cell{background:#fff;border-color:rgba(10,26,51,.15);color:#41504a}
+#dfc-modal .mp-cell:hover{border-color:#1F7A5C;color:#0F4245}
+#dfc-modal .mp-cell.active{background:#0F4245;color:#fff;border-color:#0F4245}
+#dfc-modal .modal-chart-box{background:#fff;border:1px solid rgba(10,26,51,.1);border-radius:12px;padding:12px 14px 6px;height:300px}
+#dfc-modal .modal-kpis .kpi{background:#fff!important;border:1px solid rgba(10,26,51,.1)!important;border-top:3px solid #1F7A5C!important;box-shadow:none!important}
+#dfc-modal .modal-kpis .kl{color:#5b6b78!important}
+#dfc-modal .modal-kpis .kv{color:#0a1a33!important}
+#dfc-modal .modal-kpis .ks{color:#5b6b78!important}
+#dfc-modal .modal-kpis .kpi.ok .kv{color:#1F7A5C!important}
+#dfc-modal .modal-kpis .kpi.bad .kv{color:#b23a3a!important}
+
+.lm-sec{margin-top:24px;padding-top:20px;border-top:1px solid rgba(10,26,51,.1)}
+.lm-tbar{display:flex;justify-content:space-between;align-items:center;gap:10px 14px;flex-wrap:wrap;margin-bottom:12px}
+.lm-tbar h4{margin:0;font-size:16px;font-weight:800;color:#0a1a33;letter-spacing:-.2px}
+.lm-tbar h4 small{font-weight:600;color:#5b6b78;font-size:12px;margin-left:10px;letter-spacing:0}
+.lm-ctrl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.lm-ctrl select,.lm-ctrl input{font-family:'Montserrat',sans-serif;font-size:12px;padding:7px 10px;border-radius:8px;border:1px solid rgba(10,26,51,.2);background:#fff;color:#0a1a33}
+.lm-ctrl input{width:240px}
+.lm-ctrl select:focus,.lm-ctrl input:focus{outline:2px solid rgba(31,122,92,.35);border-color:#1F7A5C}
+.lm-btn{font-family:'Montserrat',sans-serif;font-size:11.5px;font-weight:700;padding:7px 12px;border-radius:8px;border:1px solid rgba(10,26,51,.2);background:#fff;color:#0F4245;cursor:pointer}
+.lm-btn:hover{border-color:#1F7A5C;background:#E1ECE6}
+.lm-chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.lm-chip{font-family:'Montserrat',sans-serif;font-size:11.5px;border:1px solid rgba(10,26,51,.16);background:#fff;color:#41504a;border-radius:50px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+.lm-chip b{color:#0a1a33;font-weight:700;margin-right:4px}
+.lm-chip span{color:#7b8a96;margin-left:4px}
+.lm-chip:hover{border-color:#1F7A5C}
+.lm-chip.on{background:#0F4245;border-color:#0F4245;color:#cfe3da}
+.lm-chip.on b{color:#fff}.lm-chip.on span{color:#A8D5C2}
+.lm-forn{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px 22px;background:#fff;border:1px solid rgba(10,26,51,.1);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.lm-forn-t{grid-column:1/-1;font-size:10px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:#5b6b78}
+.lm-fi{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:12px;cursor:pointer;align-items:baseline}
+.lm-fi span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#0a1a33;font-weight:600}
+.lm-fi b{font-variant-numeric:tabular-nums;color:#0a1a33}
+.lm-fi i{grid-column:1/-1;height:5px;background:#EEF3F0;border-radius:3px;overflow:hidden;display:block}
+.lm-fi i em{display:block;height:100%;background:#1F7A5C;border-radius:3px}
+.lm-fi small{grid-column:1/-1;color:#7b8a96;font-size:10.5px}
+.lm-fi:hover span{text-decoration:underline}
+.lm-tw{max-height:440px;overflow:auto;border:1px solid rgba(10,26,51,.12);border-radius:12px;background:#fff}
+.lm-t{width:100%;border-collapse:collapse;font-size:12.5px;color:#0a1a33}
+.lm-t th{position:sticky;top:0;background:#0F4245;color:#E1ECE6;text-align:left;padding:9px 12px;font-size:10px;letter-spacing:1px;text-transform:uppercase;font-weight:700;white-space:nowrap;z-index:1}
+.lm-t th.lm-s{cursor:pointer}.lm-t th.lm-s:hover{color:#fff}
+.lm-t td{padding:8px 12px;border-top:1px solid rgba(10,26,51,.07);vertical-align:top}
+.lm-t tbody tr:nth-child(even) td{background:#F8FBF9}
+.lm-t tbody tr:hover td{background:#EAF4EE}
+.lm-t td small{display:block;color:#7b8a96;font-size:10.5px;margin-top:2px}
+.lm-t .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
+.lm-t .lm-d{white-space:nowrap;color:#41504a;font-variant-numeric:tabular-nums}
+.lm-t .lm-c{color:#1F7A5C;font-weight:600;white-space:nowrap}
+.lm-t .lm-f{color:#5b6b78;white-space:nowrap}
+.lm-t tfoot td{position:sticky;bottom:0;background:#D7EEE2;font-weight:800;border-top:2px solid #1F7A5C}
+.lm-mut{color:#9aa8b2}
+.lm-mais{text-align:center;padding:12px!important}
+.lm-ok{color:#1F7A5C;font-weight:700;margin-left:6px}
+.lm-warn{color:#ba7517;font-weight:700;margin-left:6px}
+.lm-nota{font-size:11px;color:#5b6b78;margin:8px 2px 0}
+.lm-none,.lm-load{background:#fff;border:1px solid rgba(10,26,51,.1);border-radius:12px;padding:16px 18px;font-size:13px;color:#41504a}
+.lm-load{display:flex;align-items:center;gap:10px}
+.lm-spin{width:16px;height:16px;border-radius:50%;border:2px solid #A8D5C2;border-top-color:#0F4245;animation:lmGira .8s linear infinite}
+@keyframes lmGira{to{transform:rotate(360deg)}}
+@media (max-width:760px){
+  #dfc-modal .modal-overlay,#dfc-modal{padding:8px}
+  #dfc-modal .modal-box{max-height:96vh}
+  #dfc-modal .modal-head,#dfc-modal .modal-body{padding-left:14px;padding-right:14px}
+  .lm-ctrl input{width:100%}.lm-ctrl{width:100%}
+  .lm-t{font-size:11.5px;min-width:620px}
+}
 </style>
 </head>
 <body>
@@ -2630,7 +2709,7 @@ function renderDFC(tid){
 
   hc = `<div class='dfc-note' style='margin-top:12px'><strong>Convenções:</strong> (+) entradas · (−) saídas · (=) totalizadores.
     AV% = peso sobre Receita Bruta. AH% = variação vs mês anterior (fica vazio quando não há mês anterior ou variação nula).
-    Clique em uma linha agregadora para expandir/recolher o detalhamento.
+    Clique no nome de uma linha agregadora para expandir/recolher; clique nos valores de qualquer linha para abrir a evolução e os lançamentos.
     Contas sem lançamento nos últimos 3 meses fechados ficam ocultas; use o botão "Contas sem lançamento" para exibi-las.</div>`;
 
   document.getElementById("dfc-wrap").innerHTML = h;
@@ -2642,6 +2721,7 @@ function renderDFC(tid){
     zb.classList.toggle("active", document.body.classList.contains("dfc-show-zero"));
   }
   bindDRE();
+  carregarLancamentos_().catch(()=>{});
 }
 
 /* ── Estado global ─────────────────────────────────────────────────────── */
@@ -2692,7 +2772,8 @@ function openDfcModal(key, label, isCost){
   });
   window._dfcModal = { key, label, isCost, vals, vals25, view:'prog', months:[...D.M26], gridOpen:false };
   document.getElementById('dfc-modal-title').textContent = label;
-  document.getElementById('dfc-modal-sub').textContent = 'Evolução mensal · comparativo com 2025';
+  document.getElementById('dfc-modal-sub').textContent = 'Evolução mensal, comparativo com 2025 e lançamentos';
+  LANC.mes = null; LANC.q = ''; LANC.conta = ''; LANC.ord = 'valor'; LANC.dir = -1; LANC.lim = 400;
   document.getElementById('dfc-modal').classList.add('open');
   document.getElementById('dfc-mv-prog').classList.add('active');
   document.getElementById('dfc-mv-comp').classList.remove('active');
@@ -2827,6 +2908,7 @@ function _renderDfcModalChart(){
   }
   Chart.defaults.color = prevColor;
   Chart.defaults.borderColor = prevBorder;
+  try{ _renderDfcLanc(); }catch(e){ console.warn('lançamentos:', e); }
 }
 document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeDfcModal(); });
 
@@ -5619,6 +5701,7 @@ function fechamentoVisual_(partes, tot){
       </div>
       <div class="modal-chart-box"><canvas id="dfc-modal-chart"></canvas></div>
       <div class="modal-kpis" id="dfc-modal-kpis"></div>
+      <div id="dfc-modal-lanc"></div>
     </div>
   </div>
 </div>
@@ -5640,5 +5723,168 @@ function fechamentoVisual_(partes, tot){
   </div>
 </div>
 
+<script>
+/* ══════════════════════════════════════════════════════════════════════
+   DFC: LANÇAMENTOS DE CADA LINHA (dentro do popup do demonstrativo)
+   Fonte: Apps Script ?action=lancamentos (aba LANCAMENTOS_FIN da planilha
+   bruta, mesmo critério das fórmulas da DRE). Carrega uma vez, em segundo
+   plano, quando a aba DFC é aberta; o popup usa o que já estiver na memória.
+   ══════════════════════════════════════════════════════════════════════ */
+window.LANC = { dados:null, promessa:null, erro:null, mes:null, q:'', conta:'', ord:'valor', dir:-1, lim:400 };
+const LANC_MESES_ = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+
+function lmEsc_(t){ return String(t==null?'':t).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function lmBRL_(v, dec){ const d = dec==null?2:dec; return (v<0?'−':'')+'R$ '+Math.abs(v).toLocaleString('pt-BR',{minimumFractionDigits:d, maximumFractionDigits:d}); }
+
+function carregarLancamentos_(){
+  if(LANC.dados) return Promise.resolve(LANC.dados);
+  if(window.LANC_EMBUTIDOS){ LANC.dados = window.LANC_EMBUTIDOS; return Promise.resolve(LANC.dados); }
+  if(LANC.promessa) return LANC.promessa;
+  if(typeof APPS_SCRIPT_URL==='undefined' || !APPS_SCRIPT_URL) return Promise.reject(new Error('endereço do Apps Script não configurado'));
+  const ano = (D && D.M26 && D.M26.length) ? '20' + String(D.M26[0]).slice(-2) : String(new Date().getFullYear());
+  LANC.erro = null;
+  LANC.promessa = fetch(APPS_SCRIPT_URL + '?action=lancamentos&ano=' + ano)
+    .then(r=>{ if(!r.ok) throw new Error('HTTP ' + r.status + ' ao chamar o Apps Script'); return r.text(); })
+    .then(t=>{
+      let j; try{ j = JSON.parse(t); }catch(e){ throw new Error('o Apps Script não devolveu os lançamentos (resposta sem JSON)'); }
+      if(!j.ok) throw new Error(j.erro || 'resposta sem sucesso');
+      LANC.dados = j; return j;
+    })
+    .catch(e=>{ LANC.erro = e.message; LANC.promessa = null; throw e; });
+  return LANC.promessa;
+}
+
+/* Contas-folha que formam a linha (a própria conta, ou todas as de um grupo). null = linha calculada. */
+function lancFolhas_(key){
+  const e = LANC.dados && LANC.dados.estrutura;
+  if(!e) return null;
+  return e[key] || null;
+}
+function lancDe_(conta, mes){ return ((LANC.dados.lanc[conta]||{})[mes]) || []; }
+
+function lmSet_(campo, valor){
+  LANC[campo] = valor;
+  if(campo==='mes' || campo==='conta') LANC.lim = 400;
+  _renderDfcLanc(campo==='q');
+}
+function lmOrdena_(campo){
+  if(LANC.ord===campo) LANC.dir = -LANC.dir; else { LANC.ord = campo; LANC.dir = campo==='valor' ? -1 : 1; }
+  _renderDfcLanc();
+}
+
+/* Linhas visíveis com os filtros atuais (usado pela tabela e pelo CSV) */
+function _lmLinhas_(){
+  const st = window._dfcModal, folhas = lancFolhas_(st.key) || [];
+  const mesesCom = st.months.filter(m=>folhas.some(f=>lancDe_(f,m).length));
+  const ms = LANC.mes==='__todos' ? mesesCom : [LANC.mes];
+  let rows = [];
+  folhas.forEach(f=>ms.forEach(m=>lancDe_(f,m).forEach(r=>rows.push({
+    d:r[0], m, desc:r[1], forn:r[2], v:r[3], forma:r[4], conta:r[5], obs:r[6], cat:f,
+    k:(LANC_MESES_.indexOf(m.slice(0,3))*100) + (+String(r[0]).slice(0,2)||0)
+  }))));
+  const todas = rows;
+  if(LANC.conta) rows = rows.filter(r=>r.cat===LANC.conta);
+  const q = LANC.q.trim().toLowerCase();
+  if(q) rows = rows.filter(r=>(r.desc+' '+r.forn+' '+r.forma+' '+r.obs+' '+r.cat).toLowerCase().indexOf(q)>=0);
+  const dir = LANC.dir, o = LANC.ord;
+  rows.sort((a,b)=>{
+    if(o==='data') return (a.k-b.k)*dir || (Math.abs(b.v)-Math.abs(a.v));
+    if(o==='forn') return a.forn.localeCompare(b.forn,'pt-BR')*dir || (Math.abs(b.v)-Math.abs(a.v));
+    return (Math.abs(a.v)-Math.abs(b.v))*dir;
+  });
+  return { rows, todas, ms, mesesCom, folhas };
+}
+
+function _renderDfcLanc(manterFoco){
+  const el = document.getElementById('dfc-modal-lanc'); if(!el) return;
+  const st = window._dfcModal, key = st.key;
+  if(!LANC.dados && !window.LANC_EMBUTIDOS){
+    el.innerHTML = `<div class="lm-sec"><div class="lm-load"><span class="lm-spin"></span>Carregando os lançamentos…</div></div>`;
+    carregarLancamentos_().then(()=>{ if(window._dfcModal.key===key) _renderDfcLanc(); })
+      .catch(e=>{ if(window._dfcModal.key===key) el.innerHTML = `<div class="lm-sec"><div class="lm-none"><b>Não consegui carregar os lançamentos.</b> ${/action inválida/i.test(e.message) ? 'O Apps Script publicado ainda não tem a função de lançamentos: falta incluir o arquivo Lancamentos.gs e atualizar a implantação' : lmEsc_(e.message)}. O gráfico e os valores acima continuam valendo; feche e abra a linha de novo para tentar outra vez.</div></div>`; });
+    return;
+  }
+  if(!LANC.dados) LANC.dados = window.LANC_EMBUTIDOS;
+  const folhas = lancFolhas_(key);
+  if(!folhas){
+    el.innerHTML = `<div class="lm-sec"><div class="lm-none"><b>Linha calculada.</b> ${lmEsc_(st.label.replace(/^[(][^)]*[)]\s*/,''))} é o resultado de outras linhas do DFC e não tem lançamentos próprios. Clique nas linhas que a formam para ver os lançamentos.</div></div>`;
+    return;
+  }
+  const mesesCom = st.months.filter(m=>folhas.some(f=>lancDe_(f,m).length));
+  if(!mesesCom.length){
+    el.innerHTML = `<div class="lm-sec"><div class="lm-none">Nenhum lançamento nesta linha em ${st.months.length===1?st.months[0]:st.months[0]+' a '+st.months[st.months.length-1]}.</div></div>`;
+    return;
+  }
+  if(LANC.mes!=='__todos' && mesesCom.indexOf(LANC.mes)<0) LANC.mes = mesesCom[mesesCom.length-1];
+  if(LANC.conta && folhas.indexOf(LANC.conta)<0) LANC.conta = '';
+  const { rows, todas, ms } = _lmLinhas_();
+
+  /* valor da linha no DFC nos meses escolhidos, para conferência */
+  const valorLinha = ms.reduce((a,m)=>{ const i = D.M26.indexOf(m); const v = i>=0 ? (D.dre26[key]||[])[i] : null; return a + Math.abs(v||0); }, 0);
+  const somaFolha = (f, lista) => Math.abs(lista.filter(r=>r.cat===f).reduce((s,r)=>s+r.v,0));
+  const totalLinha = ms.reduce((a,m)=>a + folhas.reduce((b,f)=>b + Math.abs(lancDe_(f,m).reduce((s,r)=>s+r[3],0)),0),0);
+  const filtrado = !!(LANC.conta || LANC.q.trim());
+  const somaVis = rows.reduce((s,r)=>s+r.v,0);
+
+  const rotMes = LANC.mes==='__todos' ? (mesesCom.length===1?mesesCom[0]:mesesCom[0]+' a '+mesesCom[mesesCom.length-1]) : LANC.mes;
+  let h = `<div class="lm-sec"><div class="lm-tbar"><h4>Lançamentos · ${lmEsc_(rotMes)}<small>${todas.length.toLocaleString('pt-BR')} ${todas.length===1?'lançamento':'lançamentos'}</small></h4><div class="lm-ctrl">`;
+  h += `<select onchange="lmSet_('mes',this.value)" aria-label="Mês">` + mesesCom.map(m=>`<option value="${m}"${m===LANC.mes?' selected':''}>${m}</option>`).join('')
+     + (mesesCom.length>1?`<option value="__todos"${LANC.mes==='__todos'?' selected':''}>Todo o período</option>`:'') + `</select>`;
+  h += `<input type="search" id="lm-busca" placeholder="Buscar descrição, fornecedor…" value="${lmEsc_(LANC.q)}" oninput="lmSet_('q',this.value)">`;
+  h += `<button class="lm-btn" onclick="lmCsv_()" title="Baixar os lançamentos filtrados em CSV">Baixar CSV</button></div></div>`;
+
+  /* grupo: composição por conta, clicável para filtrar */
+  if(folhas.length>1){
+    const comp = folhas.map(f=>({f, v:somaFolha(f, todas), n:todas.filter(r=>r.cat===f).length})).filter(x=>x.n).sort((a,b)=>b.v-a.v);
+    const tot = comp.reduce((a,x)=>a+x.v,0) || 1;
+    h += `<div class="lm-chips"><button class="lm-chip${LANC.conta?'':' on'}" onclick="lmSet_('conta','')">Todas as contas</button>` +
+      comp.map(x=>`<button class="lm-chip${LANC.conta===x.f?' on':''}" onclick="lmSet_('conta',${lmEsc_(JSON.stringify(x.f))})"><b>${lmEsc_(x.f)}</b> ${lmBRL_(x.v,0)} <span>${(x.v/tot*100).toLocaleString('pt-BR',{maximumFractionDigits:1})}%</span></button>`).join('') + `</div>`;
+  }
+
+  /* quem mais recebeu / pagou: só quando a maior parte do valor tem fornecedor */
+  const base = rows;
+  const comForn = base.filter(r=>r.forn);
+  const vForn = comForn.reduce((s,r)=>s+Math.abs(r.v),0), vTot = base.reduce((s,r)=>s+Math.abs(r.v),0);
+  if(comForn.length>=3 && vTot && vForn/vTot>=0.5){
+    const g = {}; comForn.forEach(r=>{ g[r.forn] = g[r.forn] || {v:0,n:0}; g[r.forn].v += Math.abs(r.v); g[r.forn].n++; });
+    const top = Object.entries(g).sort((a,b)=>b[1].v-a[1].v).slice(0,6), mx = top[0][1].v;
+    h += `<div class="lm-forn"><div class="lm-forn-t">Maiores fornecedores${filtrado?' (com o filtro)':''}</div>` + top.map(([n,x])=>
+      `<div class="lm-fi" onclick="lmSet_('q',${lmEsc_(JSON.stringify(n))});var b=document.getElementById('lm-busca');if(b)b.value=${lmEsc_(JSON.stringify(n))}" title="Filtrar por ${lmEsc_(n)}"><span>${lmEsc_(n)}</span><b>${lmBRL_(x.v,0)}</b><i><em style="width:${(x.v/mx*100).toFixed(1)}%"></em></i><small>${x.n} ${x.n===1?'lançamento':'lançamentos'} · ${(x.v/vTot*100).toLocaleString('pt-BR',{maximumFractionDigits:1})}%</small></div>`).join('') + `</div>`;
+  }
+
+  const seta = c => LANC.ord===c ? (LANC.dir>0?' ▲':' ▼') : '';
+  const comConta = folhas.length>1;
+  const vis = rows.slice(0, LANC.lim);
+  h += `<div class="lm-tw"><table class="lm-t"><thead><tr><th class="lm-s" onclick="lmOrdena_('data')">Data${seta('data')}</th>${comConta?'<th>Conta</th>':''}<th>Descrição</th><th class="lm-s" onclick="lmOrdena_('forn')">Fornecedor${seta('forn')}</th><th>Forma</th><th class="n lm-s" onclick="lmOrdena_('valor')">Valor${seta('valor')}</th></tr></thead><tbody>`;
+  h += vis.map(r=>`<tr><td class="lm-d">${r.d}${LANC.mes==='__todos'?'<small>'+r.m.slice(0,3)+'</small>':''}</td>${comConta?`<td class="lm-c">${lmEsc_(r.cat)}</td>`:''}<td>${lmEsc_(r.desc)||'<span class="lm-mut">sem descrição</span>'}${r.obs?`<small>${lmEsc_(r.obs)}</small>`:''}</td><td>${lmEsc_(r.forn)||'<span class="lm-mut">-</span>'}</td><td class="lm-f">${lmEsc_(r.forma)}</td><td class="n">${lmBRL_(r.v)}</td></tr>`).join('')
+     || `<tr><td colspan="${comConta?6:5}" class="lm-mut" style="text-align:center;padding:18px">Nenhum lançamento com esse filtro.</td></tr>`;
+  if(rows.length>vis.length) h += `<tr><td colspan="${comConta?6:5}" class="lm-mais"><button class="lm-btn" onclick="LANC.lim+=1000;_renderDfcLanc()">Mostrar mais ${Math.min(1000, rows.length-vis.length).toLocaleString('pt-BR')} de ${(rows.length-vis.length).toLocaleString('pt-BR')} restantes</button></td></tr>`;
+  h += `</tbody><tfoot><tr><td colspan="${comConta?5:4}">`;
+  if(filtrado) h += `Total filtrado · ${rows.length.toLocaleString('pt-BR')} de ${todas.length.toLocaleString('pt-BR')} lançamentos`;
+  else {
+    const bate = Math.abs(totalLinha - valorLinha) < 0.05;
+    h += bate ? `Total = valor da linha no DFC <span class="lm-ok">✓ confere</span>`
+              : `Total dos lançamentos <span class="lm-warn">a linha no DFC mostra ${lmBRL_(valorLinha)}: a planilha oficial pode estar desatualizada em relação à bruta</span>`;
+  }
+  h += `</td><td class="n">${lmBRL_(filtrado ? Math.abs(somaVis) : totalLinha)}</td></tr></tfoot></table></div>`;
+  h += `<p class="lm-nota">Lançamentos da aba LANCAMENTOS_FIN pela data de pagamento, com o mesmo critério da DRE (regime caixa). Clique nos títulos Data, Fornecedor e Valor para ordenar.${LANC.dados.geradoEm?' Lido da planilha em '+lmEsc_(LANC.dados.geradoEm)+'.':''}</p></div>`;
+
+  const busca = document.getElementById('lm-busca'), pos = busca ? busca.selectionStart : null;
+  el.innerHTML = h;
+  if(manterFoco){ const b = document.getElementById('lm-busca'); if(b){ b.focus(); try{ b.setSelectionRange(pos,pos); }catch(e){} } }
+}
+
+function lmCsv_(){
+  const st = window._dfcModal, { rows } = _lmLinhas_();
+  const q = v => '"' + String(v==null?'':v).replace(/"/g,'""') + '"';
+  const linhas = [['Mês','Data','Conta','Descrição','Fornecedor','Forma de pagamento','Conta bancária','Observação','Valor'].map(q).join(';')]
+    .concat(rows.map(r=>[r.m, r.d, r.cat, r.desc, r.forn, r.forma, r.conta, r.obs, String(r.v).replace('.',',')].map(q).join(';')));
+  const blob = new Blob(['﻿' + linhas.join('\r\n')], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'Lancamentos_' + String(st.label).replace(/^[(][^)]*[)]\s*/,'').replace(/[^\wÀ-ú]+/g,'_') + '_' + (LANC.mes==='__todos'?'periodo':String(LANC.mes).replace('/','-')) + '.csv';
+  document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+</script>
 </body>
 </html>
