@@ -1365,7 +1365,7 @@ svg.pen-l{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z
 <section data-rot="2 / 51" data-num="2" class="tela " id="s-02" data-sec="ab" data-estatica data-menu="Abertura" data-obj="" data-short="Visão 2029 e meta do ciclo">
 <div class="mmband neutra"><span class="mmn">Planejamento Estratégico 2027 · Visão</span></div>
 <div class="th8"><div class="tt8"><h2>Visão 2029 e meta do ciclo</h2></div><p class="k"></p></div>
-<div class="corpo"><div class="vis"><div class="q"><small>Visão 2029</small><p class="vtx">Em 2029, a CatsIndoor ocupa a sede que construiu.</p><div class="cic"><small>Meta do ciclo · %%MPRAZOL%%</small><b>%%MRECANO%% de receita e %%MLOP%% de lucro operacional</b><span>Receita anual na base caixa (%%MREC%% por mês); lucro operacional no acumulado do ano</span></div></div><div class="nums4" data-vis="[{&quot;lb&quot;: &quot;Receita&quot;, &quot;n&quot;: &quot;R$ 400 mil por mês&quot;, &quot;s&quot;: &quot;m1&quot;, &quot;g&quot;: 400000, &quot;r&quot;: &quot;hoje ÷ meta&quot;}, {&quot;lb&quot;: &quot;Lucro operacional&quot;, &quot;n&quot;: &quot;28% com a sede ocupada&quot;, &quot;s&quot;: &quot;m2&quot;, &quot;g&quot;: 0.28, &quot;r&quot;: &quot;hoje ÷ meta&quot;}, {&quot;lb&quot;: &quot;Clientes novos&quot;, &quot;n&quot;: &quot;70 por mês&quot;, &quot;s&quot;: &quot;m5&quot;, &quot;g&quot;: 70, &quot;r&quot;: &quot;hoje ÷ meta&quot;}, {&quot;lb&quot;: &quot;NPS&quot;, &quot;n&quot;: &quot;Acima de 90&quot;, &quot;s&quot;: &quot;m6&quot;, &quot;g&quot;: 90, &quot;r&quot;: &quot;hoje ÷ meta&quot;}]"></div></div></div>
+<div class="corpo"><div class="vis"><div class="q"><small>Visão 2029</small><p class="vtx">Em 2029, a CatsIndoor ocupa a sede que construiu.</p><div class="cic"><small>Meta do ciclo · %%MPRAZOL%%</small><b>%%MRECANO%% de faturamento e %%MLOP%% de lucro operacional</b><span>Faturamento anual pela data da venda (%%MREC%% por mês); lucro operacional no acumulado do ano</span></div></div><div class="nums4" data-vis="[{&quot;lb&quot;: &quot;Faturamento&quot;, &quot;n&quot;: &quot;R$ 400 mil por mês&quot;, &quot;s&quot;: &quot;fat&quot;, &quot;g&quot;: 400000, &quot;r&quot;: &quot;hoje ÷ meta&quot;}, {&quot;lb&quot;: &quot;Lucro operacional&quot;, &quot;n&quot;: &quot;28% com a sede ocupada&quot;, &quot;s&quot;: &quot;m2&quot;, &quot;g&quot;: 0.28, &quot;r&quot;: &quot;hoje ÷ meta&quot;}, {&quot;lb&quot;: &quot;Clientes novos&quot;, &quot;n&quot;: &quot;70 por mês&quot;, &quot;s&quot;: &quot;m5&quot;, &quot;g&quot;: 70, &quot;r&quot;: &quot;hoje ÷ meta&quot;}, {&quot;lb&quot;: &quot;NPS&quot;, &quot;n&quot;: &quot;Acima de 90&quot;, &quot;s&quot;: &quot;m6&quot;, &quot;g&quot;: 90, &quot;r&quot;: &quot;hoje ÷ meta&quot;}]"></div></div></div>
 <footer class="rodape"><p><b>Fonte:</b> Planejamento Estratégico 2027 (Diagnóstico Organizacional, telas de Direção); valores de hoje pelo fechamento do período escolhido.</p><span class="conf">Medido</span><span class="pg"></span></footer>
 </section>
 <section data-rot="3 / 51" data-num="3" class="tela " id="s-03" data-sec="ab" data-estatica data-menu="Abertura" data-obj="" data-short="Consolidado">
@@ -2367,8 +2367,9 @@ function montar(T, LZ, TPL) {
   var entradas = [recA > 0 ? mil(recA) + ' de empréstimos novos' : '', apoA > 0 ? mil(apoA) + ' de aporte dos sócios' : ''].filter(Boolean).join(' e ');
   var parcA = soma(ano.map(function (i) { return parc[i]; }));
   var dRB = rb[R - 12] ? rb[R] / rb[R - 12] - 1 : null;
-  E['s-02'] = { dest: 'Em ' + lab + ' a receita foi ' + mil(rb[R]) + ', ' + pc(rb[R] / MT.visaoRec, 0) + ' da visão de ' + MTX.vrec + ' por mês; o lucro operacional acumulado de ' + Y + ' está em ' + pc(S.m2[R]) + ', contra ' + MTX.vlop + ' da visão.' };
-  E['s-03'] = { dest: 'De jan a ' + lab + ' a receita média foi ' + mil(avgRb) + ' por mês (' + pc(avgRb / MT.rec, 0) + ' da meta de ' + MTX.rec + ') e o lucro operacional acumulado ficou em ' + pc(S.m2[R]) + ', contra a meta de ' + MTX.lop + '.' };
+  E['s-02'] = { dest: 'Em ' + lab + ' o faturamento foi ' + mil(fat[R]) + ', ' + pc(fat[R] / MT.visaoRec, 0) + ' da visão de ' + MTX.vrec + ' por mês; o lucro operacional acumulado de ' + Y + ' está em ' + pc(S.m2[R]) + ', contra ' + MTX.vlop + ' da visão.' };
+  var avgFt = somaAno(fat) / Math.max(1, M.filter(function (x, i) { return x.slice(0, 4) === Y && x <= REF && fat[i] != null; }).length);
+  E['s-03'] = { dest: 'De jan a ' + lab + ' o faturamento médio foi ' + mil(avgFt) + ' por mês (' + pc(avgFt / MT.rec, 0) + ' da meta de ' + MTX.rec + ') e o lucro operacional acumulado ficou em ' + pc(S.m2[R]) + ', contra a meta de ' + MTX.lop + '.' };
   E['s-04'] = { dest: LAB + ': receita bruta de ' + mil(rb[R]) + ', resultado operacional de ' + mil(ro[R]) + ' (' + pc(ro[R] / rb[R]) + ' da receita) e lucro líquido de ' + mil(ll[R]) + ', depois de ' + mil(-irpj[R]) + ' de IRPJ e ' + mil(-parc[R]) + ' de parcelamentos, empréstimos e financiamentos.' };
   var dFT = fat[R] && fat[R - 12] ? fat[R] / fat[R - 12] - 1 : null;
   E['mm1'] = { dest: 'Faturamento de ' + mil(fat[R]) + ' em ' + lab + (dFT !== null ? ', ' + spc(dFT) + ' sobre ' + labPY : '') + '.' };
@@ -2605,7 +2606,7 @@ function rodaMotor(){
 }
 function aplica(R){
   var MX=R.metas.txt;window.__PRAZO__=MX.prazo;
-  var SM={fat:'rec',m1:'rec',tut:'tut',m2:'lop',mb:'mb',dopa:'dop',m4:'pmt',m5:'novos',m6:'nps',detm:'det'},VIS={m1:['visaoRec',MX.vrec+' por mês'],m2:['visaoLop',null],m5:['visaoNovos',MX.vnov+' por mês'],m6:['visaoNps','Acima de '+MX.vnps]};
+  var SM={fat:'rec',m1:'rec',tut:'tut',m2:'lop',mb:'mb',dopa:'dop',m4:'pmt',m5:'novos',m6:'nps',detm:'det'},VIS={fat:['visaoRec',MX.vrec+' por mês'],m1:['visaoRec',MX.vrec+' por mês'],m2:['visaoLop',null],m5:['visaoNovos',MX.vnov+' por mês'],m6:['visaoNps','Acima de '+MX.vnps]};
   window.__METAS__=R.metas;window.__MAPA__=R.mapa;
   [].forEach.call(document.querySelectorAll('[data-pc],[data-cons],[data-vis],[data-cx]'),function(el){
     ['data-pc','data-cons','data-vis','data-cx'].forEach(function(at){var t=el.getAttribute(at);if(!t||t.charAt(0)!=='[')return;var L;try{L=JSON.parse(t);}catch(e){return;}
@@ -4091,7 +4092,7 @@ function objetivos(n){var sec=$('mm'+n);if(!sec)return [];return [].slice.call(s
   return {l:t.split(/ · | → /)[0].replace(/ por mês$/,'').replace(/ no acumulado$/,''),s:pv?pv.getAttribute('data-s'):null};});}
 function render(){var el=$('cx');if(!el||!window.AP||!AP.ser)return;var S=AP.ser,P=window.APPER||{ms:[AP.fin.meses.length-1]},ms=P.ms,M=window.__METAS__||{MT:{},txt:{}},MT=M.MT,TX=M.txt;
   var C;try{C=JSON.parse(el.getAttribute('data-cx'));}catch(e){C=[];}
-  var lab=P.lab||'',rec=pm(S,'m1',ms),lop=ag(S,'m2',ms),fv1=at(MT.visaoRec,rec,1),fc=at(MT.rec,rec,1);
+  var lab=P.lab||'',rec=pm(S,S.fat?'fat':'m1',ms),lop=ag(S,'m2',ms),fv1=at(MT.visaoRec,rec,1),fc=at(MT.rec,rec,1);
   function pcx(f){return f==null?'<em class="pc sm">–</em>':'<em class="pc '+cls(f)+'">'+nf(f*100,0)+'%</em>';}
   var h='<div class="cxtop"><div class="cxv"><div><span class="cxk">Visão '+(TX.visaoAno||'')+'</span><b>'+(TX.vrec||'')+' por mês</b></div><div class="cxq"><span class="cxh">hoje <strong>'+fv('R',rec)+'</strong> por mês</span>'+pcx(fv1)+'</div></div>'+
     '<div class="cxc"><div><span class="cxk">Meta do ciclo · '+(TX.prazo||'')+'</span><b>'+(TX.rec||'')+' por mês e '+(TX.lop||'')+' de lucro</b></div><div class="cxq"><span class="cxh">'+lab+': <strong>'+fv('R',rec)+'</strong> por mês com <strong>'+fv('f',lop)+'</strong> de lucro operacional</span>'+pcx(fc)+'</div></div></div><div class="cxm">';
